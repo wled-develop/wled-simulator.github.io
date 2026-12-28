@@ -27,11 +27,15 @@ export interface EngineConfig {
   panels?: Panel[];
   /** start value of the random numbers; the same seed gives the same pictures */
   seed?: number;
+  /** local time in seconds since 1970 for clock effects; default: now */
+  time?: number;
 }
+
+const localSeconds = () => Math.floor(Date.now() / 1000) - new Date().getTimezoneOffset() * 60;
 
 /**
  * The original WLED effect engine in the browser. It is controlled with WLED JSON states, i.e. the
- * same format that WLED stores as presets.
+ * same format that WLED stores as presets. Load a new engine for a run that must be repeatable.
  */
 export class Engine {
   readonly version: WledVersion;
@@ -48,7 +52,12 @@ export class Engine {
   }
 
   configure(config: EngineConfig): number {
-    const pixels = this.#module.ccall('engine_configure', 'number', ['string'], [JSON.stringify(config)]) as number;
+    const pixels = this.#module.ccall(
+      'engine_configure',
+      'number',
+      ['string'],
+      [JSON.stringify({ time: localSeconds(), ...config })],
+    ) as number;
     if (pixels < 0) throw new Error('unusable LED configuration');
     return pixels;
   }
@@ -61,7 +70,7 @@ export class Engine {
     return JSON.parse(this.#module.ccall('engine_get_state', 'string', [], []) as string) as Record<string, unknown>;
   }
 
-  /** Advance WLED's clock and render if a frame is due. */
+  /** Advance WLED's clock (at most 250 ms per call); WLED renders when a frame is due. */
   frame(ms: number): void {
     this.#module.ccall('engine_frame', null, ['number'], [ms]);
   }

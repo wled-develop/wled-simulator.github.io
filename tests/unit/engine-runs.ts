@@ -4,10 +4,16 @@ import { expect } from 'vitest';
 import { Engine, type EngineConfig } from '../../src/engine/engine';
 import { DEFAULT_VERSION } from '../../src/engine/versions';
 
+/** fixed clock: 2026-12-28 10:08:30 */
+export const TIME = Date.UTC(2026, 11, 28, 10, 8, 30) / 1000;
+
 /** Setups of the reference pictures: long enough for slow starters (Sunrise) and rare flashes (Strobe). */
 export const SETUPS: Record<string, { config: EngineConfig; frames: number }> = {
-  strip300: { config: { seed: 4711, leds: [{ start: 0, len: 300 }] }, frames: 2500 },
-  matrix16: { config: { seed: 4711, leds: [{ start: 0, len: 256 }], panels: [{ x: 0, y: 0, w: 16, h: 16, s: true }] }, frames: 2500 },
+  strip300: { config: { seed: 4711, time: TIME, leds: [{ start: 0, len: 300 }] }, frames: 2500 },
+  matrix16: {
+    config: { seed: 4711, time: TIME, leds: [{ start: 0, len: 256 }], panels: [{ x: 0, y: 0, w: 16, h: 16, s: true }] },
+    frames: 2500,
+  },
 };
 export const FRAME_MS = 24;
 

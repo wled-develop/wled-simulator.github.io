@@ -15,7 +15,7 @@ const strip = async (len: number, extra = {}) => {
 };
 
 describe('WLED engine', () => {
-  it('offers all effects of the official build, the classic ones included', async () => {
+  it('offers the effects of the official build, the classic ones included (without Image, which needs a file)', async () => {
     const effects = (await Engine.load()).effects();
     expect(effects).toHaveLength(218);
     expect(effects.find((e) => e.name === 'Fire 2012')?.id).toBe(66);
@@ -128,6 +128,46 @@ describe('WLED engine', () => {
     const start = performance.now();
     run(e, 500);
     expect((performance.now() - start) / 500).toBeLessThan(5); // ms per frame; about 0.1 on a desktop
+  });
+
+  it('runs at the same speed on every screen (144 Hz, 60 Hz, test step)', async () => {
+    const changes = async (steps: number[]) => {
+      const e = await Engine.load();
+      e.configure({ seed: 5, leds: [{ start: 0, len: 300 }] });
+      e.setState({ transition: 0, seg: [{ id: 0, fx: 20, sx: 255, col: ['FF0000'] }] }); // Sparkle: one new pixel per frame
+      let last = '';
+      let count = 0;
+      for (let t = 0, i = 0; t < 5000; i++) {
+        const ms = steps[i % steps.length]!;
+        e.frame(ms);
+        t += ms;
+        const now = e.pixels().join();
+        if (now !== last) count++;
+        last = now;
+      }
+      return count;
+    };
+    const [fast, normal, test] = await Promise.all([changes([7]), changes([16, 17, 17]), changes([24])]);
+    expect(fast).toBeGreaterThan(190);
+    expect(Math.abs(normal! - fast!)).toBeLessThanOrEqual(8);
+    expect(Math.abs(test! - fast!)).toBeLessThanOrEqual(12);
+  });
+
+  it('shows the running time in clock effects', async () => {
+    const e = await Engine.load();
+    e.configure({ time: 1000, leds: [{ start: 0, len: 256 }], panels: [{ x: 0, y: 0, w: 16, h: 16, s: true }] });
+    e.setState({ transition: 0, seg: [{ id: 0, fx: 220, fxdef: true }] });
+    run(e, 10);
+    const before = e.pixels().join();
+    run(e, 500); // 12 s
+    expect(e.pixels().join()).not.toBe(before);
+  });
+
+  it('dims with the nightlight', async () => {
+    const e = await strip(10);
+    e.setState({ bri: 200, transition: 0, nl: { on: true, dur: 1, mode: 1, tbri: 0 } });
+    run(e, 1300); // 31 s of one minute
+    expect(e.brightness()).toBeLessThan(150);
   });
 
   it('rejects unusable input', async () => {

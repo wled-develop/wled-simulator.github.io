@@ -6,6 +6,7 @@
 
 // ---- time and random numbers are driven from outside, so every run can be repeated exactly
 static uint32_t g_ms = 1000;
+static uint32_t g_time = 0; // local time in seconds at g_ms = 1000
 static uint32_t g_random = 1;
 extern "C" uint32_t sim_millis() { return g_ms; }
 extern "C" uint32_t sim_rand32() { // xorshift32 instead of the hardware random register
@@ -126,7 +127,9 @@ static std::string g_text;
 
 /**
  * Set up outputs and matrix. JSON: {"seed":1,"leds":[{"type":22,"start":0,"len":300,"rgbwm":0}],
- * "panels":[{"x":0,"y":0,"w":16,"h":16,"b":false,"r":false,"v":false,"s":true}]}, field names as in cfg.json.
+ * "panels":[{"x":0,"y":0,"w":16,"h":16,"b":false,"r":false,"v":false,"s":true}],"time":0}, field names as in
+ * cfg.json; time = local time in seconds since 1970 for clock effects. Brightness and WLED's own random sequence
+ * survive a second call: load a new engine for a run that must be repeatable.
  * Returns the number of pixels, or -1 for unusable input.
  */
 API int engine_configure(const char *json) {
@@ -137,6 +140,8 @@ API int engine_configure(const char *json) {
   g_ms = 1000;
   g_random = g_doc["seed"] | 1u;
   if (!g_random) g_random = 1;
+  g_time = g_doc["time"] | 0u;
+  localTime = g_time;
   NeoGammaWLEDMethod::calcGammaTable(gammaCorrectVal);
 
   busConfigs.clear();
@@ -188,11 +193,20 @@ API const char *engine_get_state() {
   return g_text.c_str();
 }
 
-/** Advance the clock and render; same order as WLED::loop(). */
+/**
+ * Advance the clock. Runs WLED's loop once per millisecond like the controller does, because WLED decides itself when
+ * a frame is due (about 43 per second); so the speed of the effects does not depend on the refresh rate of the screen.
+ * Order as in WLED::loop(); playlists and presets need files and are not handled yet.
+ */
 API void engine_frame(uint32_t ms) {
-  g_ms += ms;
-  handleTransitions();
-  strip.service();
+  if (ms > 250) ms = 250; // tab was in the background
+  while (ms--) {
+    g_ms++;
+    localTime = g_time + (g_ms - 1000) / 1000;
+    handleTransitions();
+    handleNightlight();
+    strip.service();
+  }
 }
 
 API const uint32_t *engine_pixels() { return g_pixels.data(); }

@@ -4,7 +4,8 @@
     "progressTitle": "Work in progress",
     "progressText": "This page is being built. The drawing area and the effect selection will follow.",
     "licence": "The effects are taken unchanged from WLED (EUPL 1.2 licence, © Christian Schwinne and contributors):",
-    "source": "Source code of this page"
+    "source": "Source code of this page",
+    "licences": "Licences"
   },
   "engine": {
     "loading": "Loading the WLED effects …",

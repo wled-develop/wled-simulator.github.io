@@ -4,7 +4,8 @@
     "progressTitle": "In Arbeit",
     "progressText": "Diese Seite entsteht gerade. Zeichenfläche und Effektauswahl folgen.",
     "licence": "Die Effekte stammen unverändert aus WLED (Lizenz EUPL 1.2, © Christian Schwinne und Mitwirkende):",
-    "source": "Quelltext dieser Seite"
+    "source": "Quelltext dieser Seite",
+    "licences": "Lizenzen"
   },
   "engine": {
     "loading": "WLED-Effekte werden geladen …",

@@ -22,6 +22,7 @@ for (const [version, spec] of Object.entries(versions)) {
     'create',
     tag,
     ...[...names, 'SHA256SUMS'].map((n) => `${OUT}/${n}`),
+    'public/licenses.txt',
     '--title',
     `WLED engine ${version}`,
     '--notes',

@@ -1,8 +1,8 @@
 // Provide the WLED engines for the current sources: already there -> release of this repo -> build.
 //   npm run engine:get
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { engineTag, files, OUT, REPO, sha256, versions } from './engine-lib.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { engineTag, files, isCurrent, OUT, REPO, sha256, versions, writeStamp } from './engine-lib.mjs';
 
 const owner = process.env.GITHUB_REPOSITORY_OWNER ?? 'wled-develop';
 
@@ -20,20 +20,22 @@ async function download(tag, version) {
       .split('\n')
       .map((l) => l.split(/\s+/).reverse()),
   );
+  const loaded = [];
   for (const name of files(version)) {
     const data = await get(name);
     if (!data || sha256(data) !== expected[name]) throw new Error(`${tag}/${name}: Prüfsumme stimmt nicht`);
-    writeFileSync(`${OUT}/${name}`, data);
+    loaded.push([name, data]);
   }
+  writeStamp(version, null);
+  for (const [name, data] of loaded) writeFileSync(`${OUT}/${name}`, data);
+  writeStamp(version, tag);
   return true;
 }
 
 mkdirSync(OUT, { recursive: true });
 for (const version of Object.keys(versions)) {
   const tag = engineTag(version);
-  const stamp = `${OUT}/wled-${version}.tag`;
-  const current = existsSync(stamp) && readFileSync(stamp, 'utf8') === tag && files(version).every((f) => existsSync(`${OUT}/${f}`));
-  if (current) {
+  if (isCurrent(version)) {
     console.log(`${tag}: vorhanden`);
     continue;
   }
@@ -42,5 +44,4 @@ for (const version of Object.keys(versions)) {
     console.log(`${tag}: kein Release, wird gebaut`);
     execFileSync(process.execPath, ['scripts/engine-build.mjs', version], { stdio: 'inherit' });
   }
-  writeFileSync(stamp, tag);
 }

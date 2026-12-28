@@ -6,7 +6,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { esp32Floats } from '../engine/esp32-floats.mjs';
 import { extract } from '../engine/extract.mjs';
+import { engineTag, writeStamp } from './engine-lib.mjs';
 
 const exec = promisify(execFile);
 /** run a compiler step; on failure show only the error lines */
@@ -66,7 +68,6 @@ const units = [
 ];
 // WLED_PS_DONT_REPLACE_FX: set in all official builds (platformio.ini), otherwise classic effects are missing
 const flags = [
-  '-c',
   '-O2',
   '-std=gnu++20',
   '-Uunix',
@@ -80,16 +81,26 @@ flags.push('-include', resolve('engine/shim/sim_wled.h'));
 
 const objects = units.map((u, i) => join(obj, `${i}.o`));
 const queue = units.map((_, i) => i);
+let conversions = 0;
 const worker = async () => {
   for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
     const extra = units[i].endsWith('globals.cpp') ? ['-DSIM_DEFINE_GLOBALS'] : [];
-    await run(tool('emcc'), [...flags, ...extra, units[i], '-o', objects[i]], { env, maxBuffer: 1 << 26 });
+    // source -> unoptimised IR -> ESP32 float conversions -> optimised object file
+    const ll = `${objects[i]}.ll`;
+    const opts = { env, maxBuffer: 1 << 26 };
+    await run(tool('emcc'), [...flags, ...extra, '-S', '-emit-llvm', '-Xclang', '-disable-llvm-passes', units[i], '-o', ll], opts);
+    const { ir, count } = esp32Floats(readFileSync(ll, 'utf8'));
+    conversions += count;
+    writeFileSync(ll, ir);
+    await run(tool('emcc'), ['-c', '-O2', '-w', ll, '-o', objects[i]], opts);
   }
 };
 await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, worker));
 
+writeStamp(version, null); // not valid until both files are written
 const target = join(out, `wled-${version}.mjs`);
 const settings = ['ALLOW_MEMORY_GROWTH=1', 'MODULARIZE=1', 'EXPORT_ES6=1', 'ENVIRONMENT=web,worker,node', 'STACK_SIZE=1MB'];
 settings.push('EXPORTED_RUNTIME_METHODS=ccall,UTF8ToString,HEAPU32');
 await run(tool('em++'), [...objects, '-O2', ...settings.map((s) => `-s${s}`), '-o', target], { env, maxBuffer: 1 << 26 });
-console.log(`WLED ${version} gebaut: ${target}`);
+writeStamp(version, engineTag(version));
+console.log(`WLED ${version} gebaut (${conversions} Umwandlungen wie am ESP32): ${target}`);
