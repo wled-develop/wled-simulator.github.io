@@ -1,0 +1,14 @@
+{
+  "app": {
+    "subtitle": "See WLED effects on your own LED layout before you buy and install.",
+    "progressTitle": "Work in progress",
+    "progressText": "This page is being built. The drawing area and the effect selection will follow.",
+    "licence": "The effects are taken unchanged from WLED (EUPL 1.2 licence, © Christian Schwinne and contributors):",
+    "source": "Source code of this page"
+  },
+  "engine": {
+    "loading": "Loading the WLED effects …",
+    "ready": "WLED {{version}} is loaded: {{count}} effects.",
+    "error": "The WLED effects could not be loaded. Please reload the page."
+  }
+}

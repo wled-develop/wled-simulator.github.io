@@ -1,0 +1,14 @@
+{
+  "app": {
+    "subtitle": "WLED-Effekte auf der eigenen LED-Anordnung ansehen, bevor Sie kaufen und einbauen.",
+    "progressTitle": "In Arbeit",
+    "progressText": "Diese Seite entsteht gerade. Zeichenfläche und Effektauswahl folgen.",
+    "licence": "Die Effekte stammen unverändert aus WLED (Lizenz EUPL 1.2, © Christian Schwinne und Mitwirkende):",
+    "source": "Quelltext dieser Seite"
+  },
+  "engine": {
+    "loading": "WLED-Effekte werden geladen …",
+    "ready": "WLED {{version}} ist geladen: {{count}} Effekte.",
+    "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu."
+  }
+}
