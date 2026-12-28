@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.lighthouseci/
+.engine-cache/
+engine/generated/
+src/engine/generated/
