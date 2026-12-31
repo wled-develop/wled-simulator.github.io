@@ -2,7 +2,7 @@
 
 WLED-Effekte auf der eigenen LED-Anordnung im Browser ansehen. Die Effekte werden nicht nachgebaut: Der unveränderte Effektcode von WLED läuft als WebAssembly. Stack wie bei den anderen WLED-Werkzeugen: Vite + React 19 + TypeScript strict, Bootstrap 5.3, i18next (Vorlage `wled-tools-template`).
 
-**Stand:** Schritt S1 (Grundgerüst und Engine). Zeichnen, Effektauswahl und Export folgen.
+**Stand:** Zeichnen, Effekte und Übernahme in WLED funktionieren. Speichern, Teilen, Import einer `cfg.json`, mehrere Matrizen und Segmente innerhalb eines Streifens folgen.
 
 ## Aufbau
 
@@ -10,6 +10,9 @@ WLED-Effekte auf der eigenen LED-Anordnung im Browser ansehen. Die Effekte werde
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `engine/`          | Engine-Quellen: Ersatzschicht für Arduino/ESP32 (`shim/`), Schnittstelle (`src/engine.cpp`), Auszüge aus gemischten WLED-Dateien (`extract.mjs`), feste WLED- und Compiler-Versionen (`versions.json`) |
 | `src/engine/`      | TypeScript-Anbindung; `generated/` enthält die geladene oder gebaute Engine (nicht in Git)                                                                                                             |
+| `src/core/`        | reine Logik ohne Oberfläche: Modell, Geometrie, Bearbeiten, LED-Verteilung, WLED-Konfiguration                                                                                                         |
+| `src/render/`      | Lichtdarstellung auf dem Canvas                                                                                                                                                                        |
+| `data/`            | LED-Typen, übernommen aus dem Calculator                                                                                                                                                               |
 | `src/app/`         | Seite                                                                                                                                                                                                  |
 | `src/shared/`      | gemeinsame Bausteine aus der Vorlage, hier nicht ändern                                                                                                                                                |
 | `tests/reference/` | Fingerabdruck jedes Effekts je WLED-Version                                                                                                                                                            |
@@ -22,6 +25,7 @@ Erst `npm ci`, dann `npm run engine:get`. Dieser Befehl lädt die Engine aus dem
 npm run dev | check | test | build | e2e | lhci   # wie in allen Projekten
 npm run engine:get         # Engine laden oder bauen
 npm run engine:build       # Engine immer neu bauen
+npm run sync-leds          # LED-Typen aus dem Calculator-Repo (Nachbarordner) übernehmen
 npm run engine:reference   # Fingerabdrücke neu aufnehmen (nur nach geprüfter Änderung)
 ```
 

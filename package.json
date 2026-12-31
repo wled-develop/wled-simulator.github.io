@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && eslint . && prettier --check . && node scripts/lint-workflows.mjs && node scripts/check-shared.mjs",
+    "check": "tsc --noEmit && eslint . && prettier --check . && node scripts/lint-workflows.mjs && node scripts/check-shared.mjs && node scripts/sync-leds.mjs --check",
     "format": "prettier --write .",
     "test": "node scripts/run-vitest.mjs run",
     "e2e": "playwright test",
@@ -17,6 +17,7 @@
     "e2e:update:ci": "playwright test --update-snapshots",
     "e2e:fetch-linux": "node scripts/fetch-linux-screenshots.mjs",
     "sync-shared": "node scripts/sync-shared.mjs",
+    "sync-leds": "node scripts/sync-leds.mjs",
     "lhci": "lhci autorun",
     "engine:get": "node scripts/engine-get.mjs",
     "engine:build": "node scripts/engine-build.mjs",
@@ -28,7 +29,8 @@
     "i18next": "^27.2.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.3",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

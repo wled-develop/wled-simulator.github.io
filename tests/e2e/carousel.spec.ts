@@ -28,6 +28,9 @@ test('carousel advances by itself with a cross-fade and stops on pause (G-05)', 
   await page.goto('/?lang=en');
   const carousel = page.locator('.wled-carousel');
   const slides = page.locator('.wled-carousel-slide');
+  // otherwise the simulation draws every frame of the fast-forwarded time
+  await page.locator('main').getByRole('button', { name: 'Pause' }).click();
+  await page.mouse.move(0, 0); // the carousel waits while the pointer is on it
   const active = () => slides.evaluateAll((l) => l.findIndex((e) => e.classList.contains('active')));
   await carousel.scrollIntoViewIfNeeded();
   await expect.poll(() => slides.locator('img').evaluateAll((l) => l.every((i) => (i as HTMLImageElement).complete))).toBe(true);

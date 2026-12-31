@@ -183,10 +183,13 @@ describe('effect description', () => {
       id: 1,
       name: 'A',
       controls: ['!', 'Width', '', '', '', 'Smooth'],
+      colors: ['!'],
+      palette: true,
       strip: true,
       matrix: false,
       audio: false,
     });
+    expect(parseEffect(4, 'D@!;,!;;1')).toMatchObject({ colors: ['', '!'], palette: false });
     expect(parseEffect(2, 'B@!;;!;2f')).toMatchObject({ strip: false, matrix: true, audio: true });
     expect(parseEffect(3, 'C@!;;!;12')).toMatchObject({ strip: true, matrix: true });
     expect(parseEffect(4, 'RSVD')).toBeNull();

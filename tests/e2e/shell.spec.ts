@@ -9,11 +9,17 @@ for (const lang of ['de', 'en'] as const) {
       await page.goto(`/?lang=${lang}`);
       await expect(page.getByRole('heading', { level: 1, name: 'WLED Simulator' })).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-bs-theme', theme);
-      await expect(page.getByRole('status')).toContainText('WLED 16.1.0');
+      await expect(page.getByRole('status').first()).toContainText('736');
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-      await expect(page).toHaveScreenshot(`shell-${lang}-${theme}.png`, { fullPage: true, animations: 'disabled' });
+      await expect(page).toHaveScreenshot(`shell-${lang}-${theme}.png`, {
+        fullPage: true,
+        animations: 'disabled',
+        // random effects look different every time
+        mask: [page.getByTestId('light')],
+        maskColor: '#0c0e13',
+      });
     });
   }
 }

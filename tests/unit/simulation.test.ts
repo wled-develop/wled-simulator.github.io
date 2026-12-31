@@ -1,0 +1,95 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { matrixLeds } from '../../src/core/geometry';
+import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
+import { sampleItems } from '../../src/core/sample';
+import { FRAME_MS, Simulation } from '../../src/engine/simulation';
+import { screenColor } from '../../src/render/light';
+
+const sample = (): Project => ({ items: sampleItems({ matrix: 'M', tv: 'T', ceiling: 'C', sideboard: 'S' }), brightness: 200 });
+const lit = (s: Simulation) => s.pixels().filter((p) => p !== 0).length;
+
+describe('simulation', () => {
+  it('runs the example; when paused it shows a picture at once', async () => {
+    const s = await Simulation.load();
+    expect(s.sync(sample(), true)).toBe(true);
+    expect(s.pixels()).toHaveLength(736);
+    expect(lit(s)).toBeGreaterThan(300);
+  });
+
+  it('refuses an empty drawing and more pixels than WLED can handle', async () => {
+    const s = await Simulation.load();
+    s.sync(sample(), false);
+    expect(s.preset()).not.toBeNull();
+    expect(s.sync({ items: [], brightness: 200 }, false)).toBe(false);
+    expect(s.preset()).toBeNull(); // never the text of an older drawing
+    const long = newStrip(1, 'long', [
+      newSection(
+        'line',
+        [
+          [0, 0],
+          [9, 0],
+        ],
+        200,
+      ),
+    ]);
+    expect(s.sync({ items: [{ ...long, perM: 144 }], brightness: 200 }, false)).toBe(false);
+  });
+
+  it('loads the effect defaults of WLED and keeps the palette if the effect has none', async () => {
+    const s = await Simulation.load();
+    const id = (name: string) => s.effects.find((e) => e.name === name)!.id;
+    expect(s.effectDefaults(id('Fire 2012'), {})).toMatchObject({ pal: 35, m12: 1 });
+    expect(s.effectDefaults(id('Solid'), { pal: 11 })).toMatchObject({ pal: 11, sx: 128 });
+  });
+
+  it.each([0, 1, 2, 3].flatMap((firstLed) => [true, false].flatMap((v) => [true, false].map((z) => [firstLed, v, z] as const))))(
+    'shows the matrix the right way round for every wiring: corner %i, vertical %s, zigzag %s',
+    async (firstLed, vertical, serpentine) => {
+      const s = await Simulation.load();
+      const m: Matrix = {
+        ...newMatrix(1, 'm', [
+          [0, 0],
+          [60, 40],
+        ]),
+        cols: 6,
+        rows: 4,
+        firstLed,
+        vertical,
+        serpentine,
+        effect: 0,
+        colors: ['#ff0000', '#000000', '#000000'],
+      };
+      s.sync({ items: [m], brightness: 255 }, false);
+      // light one LED through WLED's own coordinates: segment of 1 x 1 at column 4, row 1
+      const seg = JSON.parse(s.preset()!) as { seg: object[] };
+      expect(seg.seg[0]).toMatchObject({ stop: 6, stopY: 4 });
+      const single = { ...m, settings: { start: 4, stop: 5, startY: 1, stopY: 2 } };
+      s.sync({ items: [single], brightness: 255 }, false);
+      for (let i = 0; i < 5; i++) s.frame(FRAME_MS);
+      const leds = matrixLeds(m);
+      const on = [...s.pixels()].flatMap((p, i) => (p ? [leds[i]] : []));
+      expect(on).toEqual([[45, 15]]);
+    },
+  );
+
+  it('writes a preset without device-wide transition settings that switches off other segments', async () => {
+    const s = await Simulation.load();
+    s.sync(sample(), false);
+    const preset = JSON.parse(s.preset()!) as { seg: { stop: number }[] };
+    expect(preset).not.toHaveProperty('transition');
+    expect(preset).not.toHaveProperty('bs');
+    expect(preset.seg.filter((q) => q.stop > 0)).toHaveLength(4);
+    expect(preset.seg.some((q) => q.stop === 0)).toBe(true);
+  });
+});
+
+describe('screen colours', () => {
+  it('undo the gamma correction, apply brightness and mix in white', () => {
+    expect(screenColor(0, 255)).toBeNull();
+    expect(screenColor(0xff0000, 255)).toBe('rgb(255,0,0)');
+    expect(screenColor(0x37, 255)).toBe('rgb(0,0,127)'); // 55 on the wire is half brightness for the eye
+    expect(screenColor(0xff000000, 255)).toBe('rgb(255,255,255)');
+    expect(screenColor(0xff0000, 55)).toBe('rgb(127,0,0)');
+  });
+});
