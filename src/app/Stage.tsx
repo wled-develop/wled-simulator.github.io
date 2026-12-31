@@ -78,16 +78,19 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  /** only the finger that started a drag counts */
+  const pointer = useRef<number | null>(null);
   const [frame, setFrame] = useState<[Pt, Pt] | null>(null);
   const [hover, setHover] = useState<Pt | null>(null);
-  const [unit, setUnit] = useState(1);
+  /** drawing units per screen pixel */
+  const [scale, setScale] = useState(1);
+  const unit = Math.max(1, 0.75 * scale); // markers keep a readable size on small screens
   useLight(canvas, simulation);
   const [busy] = useState(() => () => gesture.current !== null);
   useShortcuts(busy);
 
   useEffect(() => {
-    // handles keep a usable size on small screens
-    const observer = new ResizeObserver(([e]) => setUnit(Math.max(1, (0.75 * AREA.width) / (e?.contentRect.width || AREA.width))));
+    const observer = new ResizeObserver(([e]) => setScale(AREA.width / (e?.contentRect.width || AREA.width)));
     observer.observe(svg.current!);
     return () => observer.disconnect();
   }, []);
@@ -110,7 +113,8 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
     strip: (n: number) => t('name.strip', { n }),
     matrix: (n: number) => t('name.matrix', { n }),
   };
-  const finish = () => {
+  const finish = (e: PointerEvent) => {
+    if (gesture.current && e.pointerId !== pointer.current) return;
     gesture.current?.end();
     gesture.current = null;
     setHover(null);
@@ -132,10 +136,12 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
           onPointerDown={(e) => {
             if (e.button || gesture.current) return;
             (document.activeElement as HTMLElement | null)?.blur();
+            pointer.current = e.pointerId;
             svg.current!.setPointerCapture(e.pointerId);
             gesture.current = startGesture(hitOf(e), position(e), unit, e.shiftKey || e.ctrlKey || e.metaKey, names, setFrame);
           }}
           onPointerMove={(e) => {
+            if (gesture.current && e.pointerId !== pointer.current) return;
             const p = position(e);
             if (gesture.current) gesture.current.move(p);
             else if ((tool === 'line' || tool === 'arc') && !append)
@@ -144,7 +150,7 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
           onPointerUp={finish}
           onPointerCancel={finish}
         >
-          <Overlay unit={unit} hover={hover} frame={frame} />
+          <Overlay unit={unit} scale={scale} hover={hover} frame={frame} />
         </svg>
       </div>
       <EditBar />

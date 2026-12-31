@@ -18,6 +18,7 @@ export class Simulation {
   readonly #engine: Engine;
   /** second engine, only asked for effect defaults, so that the running effects are not disturbed */
   readonly #defaults: Engine;
+  #inStep = false;
   #config = '';
   #state = '';
 
@@ -45,7 +46,8 @@ export class Simulation {
   /** Hands the drawing over to WLED. False if it has more pixels than WLED can handle or none at all. */
   sync(project: Project, paused: boolean): boolean {
     const outputs = engineConfig(project.items);
-    if (!outputs || totalPixels(project.items) > MAX_PIXELS) return false;
+    this.#inStep = outputs !== null && totalPixels(project.items) <= MAX_PIXELS;
+    if (!outputs || !this.#inStep) return false;
     const config = JSON.stringify(outputs);
     const state = JSON.stringify(wledState(project));
     const restart = config !== this.#config;
@@ -70,9 +72,10 @@ export class Simulation {
 
   /**
    * Text for a WLED preset. Written by WLED itself, so it also switches off segments that are not used. Without the
-   * transition settings, because they apply to the whole device.
+   * transition settings, because they apply to the whole device. Null if WLED could not take over the drawing.
    */
-  preset(): string {
+  preset(): string | null {
+    if (!this.#inStep) return null;
     const state = this.#engine.getState();
     delete state.transition;
     delete state.bs;

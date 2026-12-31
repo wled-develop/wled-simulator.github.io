@@ -16,12 +16,17 @@ const Dot = ({
   'data-id'?: number;
   'data-section'?: number;
   'data-start'?: true;
+  'data-handle'?: number;
 }) => <circle cx={at[0]} cy={at[1]} r={r} {...rest} />;
 
 /** Lines, handles and markers above the light. Everything draggable carries data-id. */
-export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null; frame: [Pt, Pt] | null }) {
+export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: number; hover: Pt | null; frame: [Pt, Pt] | null }) {
   const { items, selection, step, tool, append } = useApp();
   const drawing = step === 'draw';
+  // fingers need at least 24 px (WCAG 2.2), a mouse gets by with less
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const band = Math.max(26, (touch ? 24 : 14) * scale);
+  const grip = Math.max(9 * unit, touch ? 12 * scale : 0);
   const single = selection.ids.length === 1;
   const isSelected = (i: Item) => step !== 'export' && selection.ids.includes(i.id);
   const active = (k: number) => selection.section === null || selection.section === k;
@@ -33,7 +38,7 @@ export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null
       const at = { 'data-id': s.id, 'data-section': k };
       return (
         <g key={k}>
-          <polyline points={list(line)} className="sim-hit" {...at} />
+          <polyline points={list(line)} className="sim-hit" style={{ strokeWidth: band }} {...at} />
           {isSelected(s) && before && dist(before, line[0]!) > 6 && <polyline points={list([before, line[0]!])} className="sim-cable" />}
           {isSelected(s) && active(k) && (
             <polyline points={list(line)} className={selection.section === k ? 'sim-selected sim-section' : 'sim-selected'} />
@@ -71,16 +76,10 @@ export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null
             !active(k)
               ? null
               : handles(s.shape, s.points).map((p, h) => (
-                  <circle
-                    key={`${k}-${h}`}
-                    cx={p[0]}
-                    cy={p[1]}
-                    r={9 * unit}
-                    className="sim-handle"
-                    data-id={i.id}
-                    data-section={k}
-                    data-handle={h}
-                  />
+                  <g key={`${k}-${h}`}>
+                    <circle cx={p[0]} cy={p[1]} r={9 * unit} className="sim-handle" />
+                    <Dot at={p} r={grip} className="sim-grip" data-id={i.id} data-section={k} data-handle={h} />
+                  </g>
                 )),
           )}
         {isStrip(i)
@@ -95,7 +94,10 @@ export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null
                 <g key={k}>
                   <path d="M-8-8L8 0L-8 8z" transform={`translate(${b[0]} ${b[1]}) rotate(${angle}) scale(${unit})`} className="sim-mark" />
                   {movable ? (
-                    <Dot at={line[0]!} r={9 * unit} className="sim-mark sim-start" data-id={i.id} data-section={k} data-start />
+                    <>
+                      <Dot at={line[0]!} r={9 * unit} className="sim-mark sim-big" />
+                      <Dot at={line[0]!} r={grip} className="sim-grip" data-id={i.id} data-section={k} data-start />
+                    </>
                   ) : (
                     k === 0 && <Dot at={line[0]!} r={6 * unit} className="sim-mark" />
                   )}
@@ -103,14 +105,10 @@ export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null
               );
             })
           : editable && (
-              <Dot
-                at={corners(i.points)[i.firstLed]!}
-                r={9 * unit}
-                className="sim-mark sim-start"
-                data-id={i.id}
-                data-section={0}
-                data-start
-              />
+              <>
+                <Dot at={corners(i.points)[i.firstLed]!} r={9 * unit} className="sim-mark sim-big" />
+                <Dot at={corners(i.points)[i.firstLed]!} r={grip} className="sim-grip" data-id={i.id} data-section={0} data-start />
+              </>
             )}
       </>
     );

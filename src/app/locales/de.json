@@ -1,7 +1,7 @@
 {
   "app": {
     "subtitle": "WLED-Effekte auf der eigenen LED-Anordnung ansehen, bevor Sie kaufen und einbauen.",
-    "accuracy": "Die Effekte berechnet der Originalcode von WLED. Zufallseffekte sehen jedes Mal anders aus, wie am Gerät. Helligkeit und Farbton hängen von Ihrem Bildschirm ab; sehr lange Streifen laufen am Controller langsamer.",
+    "accuracy": "Die Effekte berechnet der Originalcode von WLED. Zufallseffekte sehen jedes Mal anders aus, wie am Gerät. Helligkeit und Farbton hängen von Ihrem Bildschirm ab; sehr lange Streifen laufen am Controller langsamer. Kleine Controller wie der ESP8266 haben nicht alle Effekte.",
     "licence": "Die Effekte stammen unverändert aus WLED (Lizenz EUPL 1.2, © Christian Schwinne und Mitwirkende):",
     "source": "Quelltext dieser Seite",
     "licences": "Lizenzen"
@@ -67,7 +67,8 @@
     "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
     "shape": "Auf der Fläche ziehen.",
     "snap": "Auf der Fläche ziehen. Beginnen Sie an einem markierten Streifenende, wird es ein weiterer Abschnitt dieses Streifens.",
-    "append": "Ziehen Sie den nächsten Abschnitt. Am Ende des Streifens beginnen: direkt verbunden. Mit Abstand beginnen: Kabel dazwischen."
+    "append": "Ziehen Sie den nächsten Abschnitt. Am Ende des Streifens beginnen: direkt verbunden. Mit Abstand beginnen: Kabel dazwischen.",
+    "exportStrips": "Die Nummern im Bild entsprechen der Reihenfolge in WLED."
   },
   "name": {
     "strip": "Streifen {{n}}",
@@ -103,7 +104,7 @@
     "sections": "Abschnitte (in Datenrichtung)",
     "join": "Mit anderem Streifen verbinden",
     "joinOne": "{{name}} hinten anhängen",
-    "joinOther": "{{name}} (anderer LED-Typ)",
+    "joinOther": "{{name}} (anderer LED-Typ oder andere Dichte)",
     "sum": "Zusammen {{length}} m, {{leds}} LEDs. WLED steuert {{pixels}} Pixel als einen Streifen.",
     "together": "Je {{group}} LEDs leuchten gemeinsam.",
     "turn": "Laufrichtung umkehren",
@@ -186,6 +187,9 @@
     "presetText": "Erst wenn die Werte aus 2. am Gerät gespeichert sind: In WLED ein neues Preset anlegen, „Use current state“ abwählen und diesen Text einfügen. Beim Speichern wird er sofort gezeigt. Vorhandene Presets bleiben erhalten.",
     "copy": "Text kopieren",
     "copied": "Kopiert.",
-    "copyFailed": "Kopieren nicht möglich. Bitte markieren und kopieren Sie den Text selbst."
+    "copyFailed": "Kopieren nicht möglich. Bitte markieren und kopieren Sie den Text selbst.",
+    "noPreset": "Ein Preset ist gerade nicht möglich: WLED ist nicht geladen, oder die Zeichnung hat zu viele Pixel.",
+    "bigMatrix": "Die Matrix hat mehr Pixel, als ein Ausgang ansteuern kann (höchstens {{max}}). Mehrere Ausgänge für eine Matrix unterstützt der Simulator noch nicht.",
+    "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1."
   }
 }

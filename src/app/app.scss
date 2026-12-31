@@ -84,7 +84,6 @@
 }
 .sim-stage .sim-hit {
   stroke: transparent;
-  stroke-width: 26;
   cursor: move;
   &.sim-area {
     fill: transparent;
@@ -116,17 +115,20 @@
   fill: #fff;
   stroke: #1f5fd1;
   stroke-width: 3;
-  cursor: grab;
+  pointer-events: none;
 }
 .sim-mark {
   fill: #ffd24a;
   stroke: #000;
   stroke-width: 2;
 }
-.sim-stage .sim-start {
-  pointer-events: auto;
-  cursor: grab;
+.sim-mark.sim-big {
   stroke-width: 3;
+}
+// what mouse and finger really catch
+.sim-grip {
+  fill: transparent;
+  cursor: grab;
 }
 .sim-end {
   fill: rgba(255, 255, 255, 0.25);

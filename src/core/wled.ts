@@ -3,9 +3,11 @@ import { inWledOrder, isStrip, ledType, pixelCount, type Item, type Matrix, type
 
 /** MAX_LEDS_PER_BUS in WLED's const.h */
 export const MAX_PER_OUTPUT = 2048;
+/** most digital outputs on a normal ESP32 (const.h); S3, C3 and ESP8266 have fewer */
+export const MAX_OUTPUTS = 16;
 export const COLOR_ORDERS = ['GRB', 'RGB', 'BRG', 'RBG', 'BGR', 'GBR'];
 /** names in WLED's LED settings (bus_manager.cpp) */
-const TYPE_NAMES: Record<number, string> = {
+export const TYPE_NAMES: Record<number, string> = {
   22: 'WS281x RGB',
   27: 'APA106/PL9823 RGB',
   30: 'SK6812/WS2814 RGBW',
@@ -76,7 +78,7 @@ export const outputs = (items: Item[]): OutputRow[] =>
   });
 
 /** What must be settled before the values can be entered in WLED (SIM-51) */
-export function openPoints(items: Item[]): { noPin: Item[]; samePin: Item[]; tooLong: Item[] } {
+export function openPoints(items: Item[]): { noPin: Item[]; samePin: Item[]; tooLong: Item[]; tooMany: boolean } {
   const pins = (i: Item) => [i.gpio, ...(ledType(i.type).clock ? [i.clockGpio] : [])];
   const used = new Map<number, number>();
   for (const p of items.flatMap(pins)) if (p !== null) used.set(p, (used.get(p) ?? 0) + 1);
@@ -84,5 +86,6 @@ export function openPoints(items: Item[]): { noPin: Item[]; samePin: Item[]; too
     noPin: items.filter((i) => pins(i).includes(null)),
     samePin: items.filter((i) => pins(i).some((p) => p !== null && used.get(p)! > 1)),
     tooLong: items.filter((i) => pixelCount(i) > MAX_PER_OUTPUT),
+    tooMany: items.length > MAX_OUTPUTS,
   };
 }

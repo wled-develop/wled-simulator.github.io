@@ -16,7 +16,7 @@ import {
   type Section,
   type Strip,
 } from '../../core/model';
-import { nextId, useApp, useSelected } from '../store';
+import { freeName, nextId, useApp, useSelected } from '../store';
 import { useNumber } from '../useNumber';
 import { Field, NumberInput, PartList } from './fields';
 import { MatrixWiring } from './MatrixWiring';
@@ -202,7 +202,15 @@ function StripFields({ strip }: { strip: Strip }) {
             className="btn btn-outline-secondary btn-sm"
             onClick={() => {
               const id = nextId(items);
-              change({ items: splitOff(items, strip.id, section, id, t('name.strip', { n: items.length + 1 })) });
+              change({
+                items: splitOff(
+                  items,
+                  strip.id,
+                  section,
+                  id,
+                  freeName(items, (n) => t('name.strip', { n })),
+                ),
+              });
               select({ ids: [id], section: null });
             }}
           >

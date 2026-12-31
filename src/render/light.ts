@@ -86,9 +86,8 @@ export class LightRenderer {
 
   #glow(spots: PixelSpot[], colors: (string | null)[], strength: number): void {
     const s = this.#small;
-    s.globalCompositeOperation = 'source-over';
     s.clearRect(0, 0, SMALL.width, SMALL.height);
-    s.globalCompositeOperation = 'lighter';
+    // neighbours cover each other instead of adding up, which would turn orange into yellow
     spots.forEach(({ points, lines }, i) => {
       const color = colors[i];
       if (!color) return;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isStrip, ledType, type Item } from '../../core/model';
-import { COLOR_ORDERS, matrixOf, MAX_PER_OUTPUT, openPoints, outputs } from '../../core/wled';
+import { COLOR_ORDERS, matrixOf, MAX_OUTPUTS, MAX_PER_OUTPUT, openPoints, outputs } from '../../core/wled';
 import type { Simulation } from '../../engine/simulation';
 import { useApp } from '../store';
 import { useNumber } from '../useNumber';
@@ -118,8 +118,10 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
   const items = useApp((s) => s.items);
   const [copied, setCopied] = useState<boolean | null>(null);
   if (!items.length) return <p className="mb-0">{t('panel.empty')}</p>;
-  const { noPin, samePin, tooLong } = openPoints(items);
-  const preset = simulation?.preset() ?? '';
+  const { noPin, samePin, tooLong, tooMany } = openPoints(items);
+  const longStrips = tooLong.filter(isStrip);
+  const longMatrix = tooLong.filter((i) => !isStrip(i));
+  const preset = simulation?.preset() ?? null;
   return (
     <>
       <h2 className="h6">{t('export.setupTitle')}</h2>
@@ -130,38 +132,46 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
       <div role="status">
         {noPin.length > 0 && <p className="alert alert-warning py-2 small">{t('export.noPin', { names: names(noPin) })}</p>}
         {samePin.length > 0 && <p className="alert alert-danger py-2 small">{t('export.samePin', { names: names(samePin) })}</p>}
-        {tooLong.length > 0 && (
-          <p className="alert alert-danger py-2 small">{t('export.tooLong', { names: names(tooLong), max: format(MAX_PER_OUTPUT) })}</p>
+        {longStrips.length > 0 && (
+          <p className="alert alert-danger py-2 small">{t('export.tooLong', { names: names(longStrips), max: format(MAX_PER_OUTPUT) })}</p>
         )}
+        {longMatrix.length > 0 && <p className="alert alert-danger py-2 small">{t('export.bigMatrix', { max: format(MAX_PER_OUTPUT) })}</p>}
+        {tooMany && <p className="alert alert-danger py-2 small">{t('export.tooMany', { count: items.length, max: MAX_OUTPUTS })}</p>}
       </div>
       <p className="small text-body-secondary">{t('export.colorHint')}</p>
       <h2 className="h6">{t('export.valuesTitle')}</h2>
       <Values items={items} />
       <h2 className="h6">{t('export.presetTitle')}</h2>
-      <p className="small mb-1">{t('export.presetText')}</p>
-      <textarea
-        className="form-control form-control-sm font-monospace mb-2"
-        rows={4}
-        readOnly
-        value={preset}
-        aria-label={t('export.presetTitle')}
-      />
-      <button
-        type="button"
-        className="btn btn-primary w-100"
-        onClick={() =>
-          navigator.clipboard.writeText(preset).then(
-            () => setCopied(true),
-            () => setCopied(false),
-          )
-        }
-      >
-        {t('export.copy')}
-      </button>
-      <p className="small mt-1 mb-0" role="status">
-        {copied === true && t('export.copied')}
-        {copied === false && t('export.copyFailed')}
-      </p>
+      {preset === null ? (
+        <p className="alert alert-warning py-2 small mb-0">{t('export.noPreset')}</p>
+      ) : (
+        <>
+          <p className="small mb-1">{t('export.presetText')}</p>
+          <textarea
+            className="form-control form-control-sm font-monospace mb-2"
+            rows={4}
+            readOnly
+            value={preset}
+            aria-label={t('export.presetTitle')}
+          />
+          <button
+            type="button"
+            className="btn btn-primary w-100"
+            onClick={() =>
+              navigator.clipboard.writeText(preset).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+          >
+            {t('export.copy')}
+          </button>
+          <p className="small mt-1 mb-0" role="status">
+            {copied === true && t('export.copied')}
+            {copied === false && t('export.copyFailed')}
+          </p>
+        </>
+      )}
     </>
   );
 }

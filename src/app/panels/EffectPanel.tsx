@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isStrip, type Item, type Settings } from '../../core/model';
 import type { Simulation } from '../../engine/simulation';
@@ -37,6 +37,12 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
   const { t } = useTranslation();
   const { update } = useApp();
   const [search, setSearch] = useState('');
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    // once, when the list appears: bring the chosen effect into view
+    const chosen = list.current?.querySelector<HTMLElement>('[data-chosen]');
+    if (chosen) list.current!.scrollTop = chosen.offsetTop - list.current!.offsetTop - 70;
+  }, []);
   const matrix = !isStrip(item);
   const fits = simulation.effects.filter((e) => !e.audio && (matrix || e.strip));
   const shown = fits.filter((e) => e.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -54,18 +60,17 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <ul className="sim-effects list-unstyled mb-2" aria-label={t('effect.list')} tabIndex={0}>
+      <ul ref={list} className="sim-effects list-unstyled mb-2" aria-label={t('effect.list')} tabIndex={0}>
         {shown.map((e) => (
           <li key={e.id}>
             <button
               type="button"
               aria-pressed={e.id === item.effect}
-              ref={(b) => {
-                // bring the chosen effect into view when the list appears
-                const box = b?.closest('ul');
-                if (b && box && e.id === item.effect && box.scrollTop === 0) box.scrollTop = b.offsetTop - box.offsetTop - 70;
-              }}
-              onClick={() => update(item.id, (i) => ({ ...i, effect: e.id, settings: simulation.effectDefaults(e.id, i.settings) }))}
+              data-chosen={e.id === item.effect || undefined}
+              onClick={() =>
+                e.id !== item.effect &&
+                update(item.id, (i) => ({ ...i, effect: e.id, settings: simulation.effectDefaults(e.id, i.settings) }))
+              }
             >
               {e.name}
               {e.matrix && !e.strip && <small> {t('effect.only2d')}</small>}

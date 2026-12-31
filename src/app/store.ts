@@ -106,6 +106,12 @@ export const useApp = create<AppState>()((set, get) => ({
   },
 }));
 
+/** "Strip 5": the first number from the usual one on that is not taken */
+export function freeName(items: Item[], name: (n: number) => string): string {
+  let n = items.length + 1;
+  while (items.some((i) => i.name === name(n))) n++;
+  return name(n);
+}
 export const nextId = (items: Item[]): number => Math.max(0, ...items.map((i) => i.id)) + 1;
 /** the selected part if it is exactly one */
 export const useSelected = (): Item | undefined =>

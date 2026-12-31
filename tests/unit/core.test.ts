@@ -16,9 +16,20 @@ import {
 } from '../../src/core/edit';
 import { along, dist, firstPoint, lastPoint, matrixLeds, outline, path, sectionLeds, startAt } from '../../src/core/geometry';
 import { pixelSpots } from '../../src/core/leds';
-import { inWledOrder, newMatrix, newSection, newStrip, pixelCount, setRectSize, type Pt, type Strip } from '../../src/core/model';
+import {
+  inWledOrder,
+  LED_TYPES,
+  ledCount,
+  newMatrix,
+  newSection,
+  newStrip,
+  pixelCount,
+  setRectSize,
+  type Pt,
+  type Strip,
+} from '../../src/core/model';
 import { sampleItems } from '../../src/core/sample';
-import { engineConfig, openPoints, outputs, wledState } from '../../src/core/wled';
+import { engineConfig, openPoints, outputs, TYPE_NAMES, wledState } from '../../src/core/wled';
 
 const line = (a: Pt, b: Pt, length = 1) => newSection('line', [a, b], length);
 /** 100 units per metre: down, then right, then a cable of 50 units, then right again */
@@ -39,6 +50,8 @@ describe('sizes and pixels', () => {
     const s = newStrip(1, 's', [line([0, 0], [1, 0], 1.7), line([1, 0], [2, 0], 0.7)]);
     expect(pixelCount(s)).toBe(144); // 2.4 m x 60, no rounding error from 1.7 + 0.7
     expect(pixelCount({ ...s, perM: 50 })).toBe(120);
+    const uneven = { ...s, perM: 144, sections: [line([0, 0], [1, 0], 1.3)] };
+    expect([ledCount(uneven), pixelCount(uneven)]).toEqual([188, 188]); // 187.2, as in the Calculator
     expect(pixelCount({ ...s, perM: 84, group: 6 })).toBe(34); // 201.6 / 6 = 33.6
     expect(pixelCount({ ...s, perM: 1, sections: [line([0, 0], [1, 0], 0.05)] })).toBe(1);
   });
@@ -229,6 +242,10 @@ describe('WLED configuration', () => {
     expect(open.samePin.map((i) => i.id)).toEqual([1, 3]);
     expect(open.tooLong.map((i) => i.id)).toEqual([4]);
   });
+});
+
+it('knows the name of every LED type in WLED (SIM-22)', () => {
+  for (const t of LED_TYPES) expect(TYPE_NAMES[t.wledType], t.id).toBeTruthy();
 });
 
 describe('matrix wiring', () => {

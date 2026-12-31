@@ -87,7 +87,9 @@ export const totalLength = (s: Strip): number =>
     s.sections.reduce((a, q) => a + q.length, 0),
     2,
   );
-export const ledCount = (i: Item): number => (isStrip(i) ? Math.round(totalLength(i) * i.perM) : i.cols * i.rows);
+/** Rounded up like in the Calculator (SIM-22) */
+export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : i.cols * i.rows);
+
 /** Pixels as counted by WLED, rounded up like in the Calculator */
 export const pixelCount = (i: Item): number =>
   isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : i.cols * i.rows;

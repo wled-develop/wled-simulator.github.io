@@ -8,7 +8,7 @@ const check = process.argv.includes('--check');
 
 /** LEDs per pixel where the Calculator has no value (owner decision K6, 2026-12-28) */
 const GROUP = { 'ws2811-12v': 3, 'ws2814-rgbw-12v': 3, 'ws2811-24v': 6, 'ws2814-rgbw-24v': 6, 'neon-ws2811-5v': 1 };
-/** WLED LED type (const.h), default 22 = WS281x */
+/** WLED LED type (const.h) where it does not follow from the channels */
 const WLED_TYPE = {
   'apa102-5v': 51,
   'sk9822-5v': 51,
@@ -25,6 +25,8 @@ if (!existsSync(SOURCE)) {
 const types = JSON.parse(readFileSync(SOURCE, 'utf8')).leds.map((l) => {
   const group = l.group ?? GROUP[l.id];
   if (!group) throw new Error(`${l.id}: LEDs per pixel missing, add it to GROUP`);
+  const wledType = WLED_TYPE[l.id] ?? (l.clockLine ? undefined : { rgb: 22, rgbw: 30 }[l.channels]);
+  if (!wledType) throw new Error(`${l.id}: WLED type unknown, add it to WLED_TYPE`);
   return {
     id: l.id,
     name: `${l.name} (${l.voltage} V)`,
@@ -33,7 +35,7 @@ const types = JSON.parse(readFileSync(SOURCE, 'utf8')).leds.map((l) => {
     clock: l.clockLine,
     group,
     perM: l.densities.map((d) => d.ledsPerM),
-    wledType: WLED_TYPE[l.id] ?? (l.channels === 'rgbw' ? 30 : 22),
+    wledType,
   };
 });
 const text = JSON.stringify(types, null, 2) + '\n';

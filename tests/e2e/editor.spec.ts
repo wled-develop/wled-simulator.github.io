@@ -189,11 +189,28 @@ test('photo slider: middle is the unchanged photo, left pale, right dark (SIM-33
   const corner = () => area.light.evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(5, 795, 1, 1).data]);
   await slider.fill('4');
   await expect(slider).toHaveValue('0');
+  await slider.press('ArrowLeft');
+  await expect(slider).toHaveValue('-1');
+  await slider.fill('4');
   await expect.poll(async () => (await corner())[3]).toBeLessThan(3);
   await slider.fill('-80');
   await expect.poll(async () => (await corner())[0]).toBeGreaterThan(240);
   await slider.fill('80');
   await expect.poll(async () => (await corner())[0]).toBeLessThan(20);
+});
+
+test('a second finger does not disturb a drag (SIM-72)', async ({ page }) => {
+  const x = () => page.locator('.sim-number').nth(1).getAttribute('x');
+  const before = Number(await x());
+  await page.mouse.move(...(await area.at(600, 250)));
+  await page.mouse.down();
+  await page.mouse.move(...(await area.at(660, 250)));
+  const svg = page.locator('.sim-stage svg');
+  await svg.dispatchEvent('pointermove', { pointerId: 99, clientX: 5, clientY: 5 });
+  await svg.dispatchEvent('pointerup', { pointerId: 99, clientX: 5, clientY: 5 });
+  await page.mouse.move(...(await area.at(680, 250)));
+  await page.mouse.up();
+  expect(Math.abs(Number(await x()) - before - 80)).toBeLessThan(5);
 });
 
 test('typing in a field never deletes parts (SIM-12)', async ({ page }) => {

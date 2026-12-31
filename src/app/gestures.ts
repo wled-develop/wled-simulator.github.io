@@ -10,9 +10,9 @@ import {
   toggled,
   type StripEnd,
 } from '../core/edit';
-import { along, dist, lastPoint, moveHandle, nearestCorner, outline, startAt } from '../core/geometry';
+import { along, dist, lastPoint, moveHandle, nearestCorner, outline, pathLength, startAt } from '../core/geometry';
 import { isStrip, newMatrix, newSection, newStrip, type Item, type Pt, type Section, type Strip } from '../core/model';
-import { nextId, useApp } from './store';
+import { freeName, nextId, useApp } from './store';
 
 /** What lies under the pointer, from the data attributes of the overlay */
 export interface Hit {
@@ -56,7 +56,7 @@ function drawing(from: Pt, unit: number, names: Names): Gesture | null {
         size = Math.min(Math.abs(p[0] - from[0]), Math.abs(p[1] - from[1]));
         if (size < MIN_DRAWN) return;
         const { points } = drawTo(newSection('rect', []), from, p);
-        change({ items: [...items, newMatrix(id, names.matrix(items.length + 1), points as [Pt, Pt])] }, key);
+        change({ items: [...items, newMatrix(id, freeName(items, names.matrix), points as [Pt, Pt])] }, key);
         select({ ids: [id], section: null });
       },
       end: () => finish(size >= MIN_DRAWN),
@@ -89,7 +89,7 @@ function drawing(from: Pt, unit: number, names: Names): Gesture | null {
         change({ items: same(items, before.id, () => strip) }, key);
         select({ ids: [before.id], section: null });
       } else {
-        change({ items: [...items, newStrip(id, names.strip(items.length + 1), [section])] }, key);
+        change({ items: [...items, newStrip(id, freeName(items, names.strip), [section])] }, key);
         select({ ids: [id], section: null });
       }
     },
@@ -115,7 +115,9 @@ function framing(from: Pt, add: boolean, setFrame: (f: [Pt, Pt] | null) => void)
       const inside = ([x, y]: Pt) =>
         x >= Math.min(from[0], to[0]) && x <= Math.max(from[0], to[0]) && y >= Math.min(from[1], to[1]) && y <= Math.max(from[1], to[1]);
       const touched = (i: Item) =>
-        (isStrip(i) ? i.sections : [newSection('rect', i.points)]).some((s: Section) => along(outline(s), 80).some(inside));
+        (isStrip(i) ? i.sections : [newSection('rect', i.points)]).some((s: Section) =>
+          along(outline(s), Math.max(80, Math.ceil(pathLength(outline(s)) / 4))).some(inside),
+        );
       const ids = items.filter(touched).map((i) => i.id);
       select({ ids: add ? [...new Set([...selection.ids, ...ids])] : ids, section: null });
     },

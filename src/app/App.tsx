@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { totalPixels } from '../core/wled';
+import { matrixOf, totalPixels } from '../core/wled';
 import { MAX_PIXELS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { AppFooter, AppHeader, pick, RainbowTitle, type Lang } from '../shared';
@@ -84,6 +84,7 @@ function Playback({ state }: { state: EngineState }) {
   const { items, running, photoLevel, glow, step, tool, append } = useApp();
   const pixels = totalPixels(items);
   let hint = `hint.${step}`;
+  if (step === 'export' && !matrixOf(items)) hint = 'hint.exportStrips';
   if (tool !== 'select') hint = append ? 'hint.append' : tool === 'line' || tool === 'arc' ? 'hint.snap' : 'hint.shape';
   return (
     <>
@@ -102,7 +103,9 @@ function Playback({ state }: { state: EngineState }) {
             value={photoLevel}
             onChange={(e) => {
               const v = Number(e.target.value);
-              useApp.setState({ photoLevel: Math.abs(v) < 7 ? 0 : v });
+              // the middle snaps, but not when stepping with the arrow keys
+              const jump = Math.abs(v - photoLevel) > 1;
+              useApp.setState({ photoLevel: jump && Math.abs(v) < 7 ? 0 : v });
             }}
           />
           <span>{t('stage.dark')}</span>

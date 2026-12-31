@@ -1,7 +1,7 @@
 {
   "app": {
     "subtitle": "See WLED effects on your own LED layout before you buy and install.",
-    "accuracy": "The effects are calculated by the original WLED code. Random effects look different every time, as on the device. Brightness and hue depend on your screen; very long strips run slower on the controller.",
+    "accuracy": "The effects are calculated by the original WLED code. Random effects look different every time, as on the device. Brightness and hue depend on your screen; very long strips run slower on the controller. Small controllers such as the ESP8266 do not have all effects.",
     "licence": "The effects are taken unchanged from WLED (EUPL 1.2 licence, © Christian Schwinne and contributors):",
     "source": "Source code of this page",
     "licences": "Licences"
@@ -67,7 +67,8 @@
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
     "shape": "Drag on the drawing area.",
     "snap": "Drag on the drawing area. If you start at a marked end of a strip, it becomes another section of that strip.",
-    "append": "Drag the next section. Start at the end of the strip: directly connected. Start elsewhere: with a cable in between."
+    "append": "Drag the next section. Start at the end of the strip: directly connected. Start elsewhere: with a cable in between.",
+    "exportStrips": "The numbers in the picture are the order in WLED."
   },
   "name": {
     "strip": "Strip {{n}}",
@@ -103,7 +104,7 @@
     "sections": "Sections (in data direction)",
     "join": "Connect with another strip",
     "joinOne": "Append {{name}}",
-    "joinOther": "{{name}} (different LED type)",
+    "joinOther": "{{name}} (different LED type or density)",
     "sum": "{{length}} m in total, {{leds}} LEDs. WLED controls {{pixels}} pixels as one strip.",
     "together": "{{group}} LEDs at a time light up together.",
     "turn": "Reverse direction",
@@ -186,6 +187,9 @@
     "presetText": "Only after the values from 2. are saved on the device: create a new preset in WLED, untick “Use current state” and paste this text. It is shown as soon as you save. Existing presets are kept.",
     "copy": "Copy text",
     "copied": "Copied.",
-    "copyFailed": "Copying is not possible. Please select and copy the text yourself."
+    "copyFailed": "Copying is not possible. Please select and copy the text yourself.",
+    "noPreset": "A preset is not possible right now: WLED is not loaded, or the drawing has too many pixels.",
+    "bigMatrix": "The matrix has more pixels than one output can control (at most {{max}}). The simulator does not support several outputs for one matrix yet.",
+    "tooMany": "{{count}} outputs are too many: an ESP32 has at most {{max}}, smaller controllers have fewer. Connect strips in step 1."
   }
 }

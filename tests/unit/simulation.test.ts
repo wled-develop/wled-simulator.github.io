@@ -19,7 +19,10 @@ describe('simulation', () => {
 
   it('refuses an empty drawing and more pixels than WLED can handle', async () => {
     const s = await Simulation.load();
+    s.sync(sample(), false);
+    expect(s.preset()).not.toBeNull();
     expect(s.sync({ items: [], brightness: 200 }, false)).toBe(false);
+    expect(s.preset()).toBeNull(); // never the text of an older drawing
     const long = newStrip(1, 'long', [
       newSection(
         'line',
@@ -59,7 +62,7 @@ describe('simulation', () => {
       };
       s.sync({ items: [m], brightness: 255 }, false);
       // light one LED through WLED's own coordinates: segment of 1 x 1 at column 4, row 1
-      const seg = JSON.parse(s.preset()) as { seg: object[] };
+      const seg = JSON.parse(s.preset()!) as { seg: object[] };
       expect(seg.seg[0]).toMatchObject({ stop: 6, stopY: 4 });
       const single = { ...m, settings: { start: 4, stop: 5, startY: 1, stopY: 2 } };
       s.sync({ items: [single], brightness: 255 }, false);
@@ -73,7 +76,7 @@ describe('simulation', () => {
   it('writes a preset without device-wide transition settings that switches off other segments', async () => {
     const s = await Simulation.load();
     s.sync(sample(), false);
-    const preset = JSON.parse(s.preset()) as { seg: { stop: number }[] };
+    const preset = JSON.parse(s.preset()!) as { seg: { stop: number }[] };
     expect(preset).not.toHaveProperty('transition');
     expect(preset).not.toHaveProperty('bs');
     expect(preset.seg.filter((q) => q.stop > 0)).toHaveLength(4);
