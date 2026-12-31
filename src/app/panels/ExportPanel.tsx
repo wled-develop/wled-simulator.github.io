@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isStrip, ledType, type Item } from '../../core/model';
 import { COLOR_ORDERS, matrixOf, MAX_OUTPUTS, MAX_PER_OUTPUT, openPoints, outputs } from '../../core/wled';
 import type { Simulation } from '../../engine/simulation';
+import { ImportNotes } from '../ProjectMenu';
 import { useApp } from '../store';
 import { useNumber } from '../useNumber';
 import { Field, NumberInput } from './fields';
@@ -116,6 +117,7 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
   const { t } = useTranslation();
   const format = useNumber();
   const items = useApp((s) => s.items);
+  const importNotes = useApp((s) => s.importNotes);
   const [copied, setCopied] = useState<boolean | null>(null);
   if (!items.length) return <p className="mb-0">{t('panel.empty')}</p>;
   const { noPin, samePin, tooLong, tooMany } = openPoints(items);
@@ -124,6 +126,12 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
   const preset = simulation?.preset() ?? null;
   return (
     <>
+      {importNotes.length > 0 && (
+        <div className="alert alert-warning py-2 small" data-testid="import-warning">
+          <p className="mb-1">{t('import.warning')}</p>
+          <ImportNotes notes={importNotes} />
+        </div>
+      )}
       <h2 className="h6">{t('export.setupTitle')}</h2>
       <p className="small mb-2">{t('export.setupText')}</p>
       {items.map((i, n) => (

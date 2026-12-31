@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { NOTHING, type Selection } from '../core/edit';
+import type { ImportNote } from '../core/import';
 import { inWledOrder, type Item, type Project, type Settings, type Shape } from '../core/model';
 
 export type Step = 'draw' | 'effects' | 'export';
@@ -14,6 +15,8 @@ const MERGE_MS = 1000;
 export interface Snapshot extends Project {
   /** own photo as data URL, null = sample room */
   photo: string | null;
+  /** what the last import from WLED could not take over; belongs to the drawing */
+  importNotes: ImportNote[];
   /** only in steps that replaced the view too (opening a file) */
   photoLevel?: number;
   glow?: number;
@@ -57,6 +60,7 @@ const snapshot = (s: AppState, next: Partial<Snapshot>): Snapshot => ({
   items: s.items,
   brightness: s.brightness,
   photo: s.photo,
+  importNotes: s.importNotes,
   ...(next.photoLevel === undefined ? {} : { photoLevel: s.photoLevel, glow: s.glow }),
 });
 const existing = (s: Selection, items: Item[]): Selection => ({ ids: s.ids.filter((id) => items.some((i) => i.id === id)), section: null });
@@ -74,6 +78,7 @@ export const useApp = create<AppState>()((set, get) => ({
   append: false,
   running: true,
   photo: null,
+  importNotes: [],
   photoLevel: 35,
   glow: 60,
   unsaved: false,

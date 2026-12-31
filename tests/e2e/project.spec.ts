@@ -131,3 +131,39 @@ test('a file with too many parts does not lock the page, not even after a reload
   await choose(page, 'Beispiel laden');
   await expect(pixels(page)).toContainText('736');
 });
+
+test('takes over the LED outputs from a WLED configuration (SIM-52, SIM-54)', async ({ page }) => {
+  const bus = { rev: false, skip: 0, order: 1, type: 22 };
+  const config = {
+    nw: { ins: [{ ssid: 'my-wifi' }] },
+    hw: {
+      led: {
+        ins: [
+          { ...bus, start: 0, len: 256, pin: [2] },
+          { ...bus, start: 256, len: 144, pin: [4], rev: true },
+        ],
+        matrix: { mpc: 1, panels: [{ b: false, r: false, v: false, s: true, x: 0, y: 0, h: 16, w: 16 }] },
+      },
+    },
+  };
+  await page
+    .getByTestId('project-file')
+    .setInputFiles({ name: 'cfg.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)) });
+  await expect(message(page)).toContainText('LED-Ausgänge aus WLED übernommen');
+  await expect(message(page).getByRole('listitem')).toHaveText(/Reversed/);
+  await expect(parts(page)).toHaveCount(2);
+  await expect(pixels(page)).toContainText('400');
+  await page.waitForFunction(() => localStorage.getItem('wled-simulator-project')?.includes('"gpio":4'));
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('my-wifi');
+  // the deviations are still known where the values for the device are shown (SIM-53)
+  await page.reload();
+  const warning = page.getByTestId('import-warning');
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await expect(warning).toContainText('Reversed');
+  await choose(page, 'Beispiel laden');
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await expect(warning).toHaveCount(0);
+  await page.getByRole('button', { name: /Zeichnen/ }).click();
+  await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await expect(parts(page)).toHaveCount(2);
+});
