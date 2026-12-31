@@ -1,0 +1,145 @@
+import types from '../../data/led-types.json';
+
+/** Position on the drawing area (1280 × 800 units, independent of the screen size) */
+export type Pt = [number, number];
+export const AREA = { width: 1280, height: 800 };
+
+export type Shape = 'line' | 'arc' | 'rect' | 'circle';
+export const SHAPES: Shape[] = ['line', 'arc', 'rect', 'circle'];
+
+/** One drawn shape of a strip (SIM-10). Sizes are in metres; the drawing itself is only symbolic (SIM-06). */
+export interface Section {
+  shape: Shape;
+  /** line: corners; arc: start, middle, end; rect: top left, bottom right; circle: two opposite points */
+  points: Pt[];
+  length: number;
+  /** data runs against the drawing direction */
+  reversed: boolean;
+  /** rect: start point as edge number (clockwise from the top left) plus share of that edge; circle: angle */
+  start: number;
+  /** only used by rect */
+  width: number;
+  height: number;
+}
+
+/** Effect settings with WLED's names (sx, ix, c1, o1, pal, ...) */
+export type Settings = Record<string, number | boolean>;
+
+interface Common {
+  id: number;
+  name: string;
+  /** id in data/led-types.json */
+  type: string;
+  effect: number;
+  settings: Settings;
+  /** WLED's "reverse effect" */
+  reverse: boolean;
+  colors: [string, string, string];
+  gpio: number | null;
+  /** second pin of types with a clock line */
+  clockGpio: number | null;
+  colorOrder: string;
+  /** LEDs that light up together as one pixel */
+  group: number;
+}
+/** A chain of sections that WLED controls as one strip */
+export interface Strip extends Common {
+  kind: 'strip';
+  sections: Section[];
+  perM: number;
+}
+/** Corners are numbered clockwise from the top left */
+export interface Matrix extends Common {
+  kind: 'matrix';
+  points: [Pt, Pt];
+  cols: number;
+  rows: number;
+  firstLed: number;
+  vertical: boolean;
+  serpentine: boolean;
+}
+export type Item = Strip | Matrix;
+export interface Project {
+  items: Item[];
+  /** WLED's master brightness, 1-255 */
+  brightness: number;
+}
+
+export interface LedType {
+  id: string;
+  name: string;
+  channels: string;
+  form: string;
+  clock: boolean;
+  group: number;
+  perM: number[];
+  wledType: number;
+}
+export const LED_TYPES = types as LedType[];
+export const ledType = (id: string): LedType => LED_TYPES.find((t) => t.id === id) ?? LED_TYPES[0]!;
+export const defaultDensity = (t: LedType): number => (t.perM.includes(60) || t.perM.length === 0 ? 60 : t.perM[0]!);
+
+export const isStrip = (i: Item): i is Strip => i.kind === 'strip';
+const round = (v: number, digits: number) => Number(v.toFixed(digits));
+
+export const totalLength = (s: Strip): number =>
+  round(
+    s.sections.reduce((a, q) => a + q.length, 0),
+    2,
+  );
+/** Rounded up like in the Calculator (SIM-22) */
+export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : i.cols * i.rows);
+
+/** Pixels as counted by WLED, rounded up like in the Calculator */
+export const pixelCount = (i: Item): number =>
+  isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : i.cols * i.rows;
+
+/** WLED has one 2D field in front, strips follow behind it */
+export const inWledOrder = (items: Item[]): Item[] => [...items.filter((i) => !isStrip(i)), ...items.filter(isStrip)];
+
+export const setRectSize = (s: Section, width: number, height: number): void => {
+  s.width = width;
+  s.height = height;
+  s.length = round(2 * (width + height), 2);
+};
+
+export const newSection = (shape: Shape, points: Pt[], length = 2): Section => ({
+  shape,
+  points,
+  length,
+  reversed: false,
+  start: 0,
+  width: 0.5,
+  height: 0.5,
+});
+
+const common = (id: number, name: string): Common => ({
+  id,
+  name,
+  type: 'ws2812b-5v',
+  effect: 9, // Rainbow
+  settings: {},
+  reverse: false,
+  colors: ['#ff8000', '#000000', '#0040ff'],
+  gpio: null,
+  clockGpio: null,
+  colorOrder: 'GRB',
+  group: 1,
+});
+export const newStrip = (id: number, name: string, sections: Section[]): Strip => ({
+  ...common(id, name),
+  kind: 'strip',
+  sections,
+  perM: 60,
+});
+export const newMatrix = (id: number, name: string, points: [Pt, Pt]): Matrix => ({
+  ...common(id, name),
+  kind: 'matrix',
+  effect: 146, // Noise2D
+  points,
+  cols: 16,
+  rows: 16,
+  firstLed: 0,
+  vertical: false,
+  serpentine: true,
+});

@@ -1,0 +1,195 @@
+{
+  "app": {
+    "subtitle": "WLED-Effekte auf der eigenen LED-Anordnung ansehen, bevor Sie kaufen und einbauen.",
+    "accuracy": "Die Effekte berechnet der Originalcode von WLED. Zufallseffekte sehen jedes Mal anders aus, wie am Gerät. Helligkeit und Farbton hängen von Ihrem Bildschirm ab; sehr lange Streifen laufen am Controller langsamer. Kleine Controller wie der ESP8266 haben nicht alle Effekte.",
+    "licence": "Die Effekte stammen unverändert aus WLED (Lizenz EUPL 1.2, © Christian Schwinne und Mitwirkende):",
+    "source": "Quelltext dieser Seite",
+    "licences": "Lizenzen"
+  },
+  "engine": {
+    "loading": "WLED-Effekte werden geladen …",
+    "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
+    "ready_one": "{{n}} Pixel · WLED {{version}}",
+    "ready_other": "{{n}} Pixel · WLED {{version}}",
+    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix."
+  },
+  "step": {
+    "title": "Schritte",
+    "draw": "Zeichnen",
+    "effects": "Effekte",
+    "export": "In WLED übernehmen"
+  },
+  "tool": {
+    "title": "Zeichenwerkzeuge",
+    "select": "Auswählen",
+    "line": "Linie",
+    "arc": "Bogen",
+    "rect": "Rechteck",
+    "circle": "Kreis",
+    "matrix": "Matrix",
+    "oneMatrix": "Zurzeit ist nur eine Matrix möglich."
+  },
+  "shape": {
+    "line": "Linie",
+    "arc": "Bogen",
+    "rect": "Rechteck",
+    "circle": "Kreis"
+  },
+  "stage": {
+    "label": "Zeichenfläche",
+    "photo": "Eigenes Foto",
+    "ownPhoto": "Ihr Foto",
+    "samplePhoto": "Beispielraum mit Fernseher und Sideboard",
+    "photoLevel": "Foto: links blass, Mitte normal, rechts dunkel",
+    "pale": "Foto blass",
+    "dark": "dunkel",
+    "glow": "Lichtschein"
+  },
+  "play": {
+    "pause": "Pause",
+    "run": "Abspielen"
+  },
+  "bar": {
+    "title": "Bearbeiten",
+    "nothing": "Nichts ausgewählt",
+    "many_one": "{{count}} ausgewählt",
+    "many_other": "{{count}} ausgewählt",
+    "delete": "Auswahl löschen",
+    "deleteHint": "Auswahl löschen (Entf)",
+    "undo": "Rückgängig",
+    "undoHint": "Rückgängig (Strg+Z)",
+    "redo": "Wiederholen",
+    "redoHint": "Wiederholen (Strg+Y)"
+  },
+  "hint": {
+    "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Die eingegebenen Maße gelten immer, die Zeichnung ist symbolisch.",
+    "effects": "Wählen Sie einen Streifen oder die Matrix im Bild oder in der Liste, dann den Effekt.",
+    "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
+    "shape": "Auf der Fläche ziehen.",
+    "snap": "Auf der Fläche ziehen. Beginnen Sie an einem markierten Streifenende, wird es ein weiterer Abschnitt dieses Streifens.",
+    "append": "Ziehen Sie den nächsten Abschnitt. Am Ende des Streifens beginnen: direkt verbunden. Mit Abstand beginnen: Kabel dazwischen.",
+    "exportStrips": "Die Nummern im Bild entsprechen der Reihenfolge in WLED."
+  },
+  "name": {
+    "strip": "Streifen {{n}}",
+    "matrix": "Matrix {{n}}"
+  },
+  "sample": {
+    "matrix": "Matrix",
+    "tv": "Fernseher",
+    "ceiling": "Deckenbogen",
+    "sideboard": "Sideboard"
+  },
+  "panel": {
+    "parts": "Meine LEDs",
+    "pixels_one": "{{n}} Pixel",
+    "pixels_other": "{{n}} Pixel",
+    "empty": "Wählen Sie im Schritt 1 eine Form und zeichnen Sie Ihren ersten Streifen.",
+    "choose": "Wählen Sie etwas im Bild oder in der Liste.",
+    "several_one": "{{count}} Teil ausgewählt.",
+    "several_other": "{{count}} Teile ausgewählt. Sie lassen sich im Bild gemeinsam verschieben.",
+    "deleteSeveral_one": "Löschen",
+    "deleteSeveral_other": "Alle {{count}} löschen",
+    "order": "Reihenfolge in WLED",
+    "forward": "Nach vorn",
+    "back": "Nach hinten",
+    "name": "Name",
+    "type": "LED-Typ",
+    "delete": "Löschen",
+    "toEffects": "Weiter: Effekte"
+  },
+  "strip": {
+    "density": "LEDs pro Meter",
+    "group": "LEDs je Pixel",
+    "sections": "Abschnitte (in Datenrichtung)",
+    "join": "Mit anderem Streifen verbinden",
+    "joinOne": "{{name}} hinten anhängen",
+    "joinOther": "{{name}} (anderer LED-Typ oder andere Dichte)",
+    "sum": "Zusammen {{length}} m, {{leds}} LEDs. WLED steuert {{pixels}} Pixel als einen Streifen.",
+    "together": "Je {{group}} LEDs leuchten gemeinsam.",
+    "turn": "Laufrichtung umkehren",
+    "flip": "Datenanfang ans andere Ende",
+    "corner": "Ecke hinzufügen",
+    "split": "Als eigenen Streifen abtrennen"
+  },
+  "section": {
+    "select": "Nur diesen Abschnitt auswählen",
+    "afterCable": "nach Kabel",
+    "width": "Breite in m",
+    "height": "Höhe in m",
+    "length": "Länge in m",
+    "delete": "Abschnitt löschen",
+    "around": "B × H, Umfang {{length}} m",
+    "start": "Startpunkt",
+    "startAt": "Start {{corner}}",
+    "startFree": "Start frei gesetzt"
+  },
+  "corner": {
+    "topLeft": "oben links",
+    "top": "oben Mitte",
+    "topRight": "oben rechts",
+    "right": "rechts Mitte",
+    "bottomRight": "unten rechts",
+    "bottom": "unten Mitte",
+    "bottomLeft": "unten links",
+    "left": "links Mitte"
+  },
+  "matrix": {
+    "cols": "Breite (Pixel)",
+    "rows": "Höhe (Pixel)",
+    "wiring": "Verkabelung",
+    "wiringHint": "Ändert den Effekt nicht. WLED braucht die Angaben, damit das Bild am Gerät richtig herum steht.",
+    "first": "Erste LED",
+    "direction": "Verlegt",
+    "horizontal": "waagerecht (Zeile für Zeile)",
+    "vertical": "senkrecht (Spalte für Spalte)",
+    "next": "Nächste Zeile oder Spalte",
+    "zigzag": "Zickzack (abwechselnd hin und zurück)",
+    "same": "immer in gleicher Richtung"
+  },
+  "effect": {
+    "search": "Effekt suchen",
+    "list": "Effekte",
+    "none": "Kein Effekt gefunden.",
+    "only2d": "nur 2D",
+    "audioLater": "Effekte, die auf Musik reagieren, folgen später.",
+    "sx": "Geschwindigkeit",
+    "ix": "Intensität",
+    "c1": "Regler 1",
+    "c2": "Regler 2",
+    "c3": "Regler 3",
+    "o1": "Option 1",
+    "o2": "Option 2",
+    "o3": "Option 3",
+    "color1": "Farbe 1",
+    "color2": "Farbe 2",
+    "color3": "Farbe 3",
+    "palette": "Farbpalette",
+    "reverse": "Effekt rückwärts",
+    "brightness": "Helligkeit (alle)"
+  },
+  "export": {
+    "setupTitle": "1. Angaben zu Ihrem Aufbau",
+    "setupText": "Das kann der Simulator nicht wissen. Bitte vor der Übernahme festlegen:",
+    "pin": "GPIO (Daten-Pin)",
+    "clockPin": "GPIO (Takt-Pin)",
+    "pinExample": "z. B. 16",
+    "colorOrder": "Farbreihenfolge",
+    "noPin": "Noch ohne GPIO: {{names}}.",
+    "samePin": "GPIO doppelt vergeben: {{names}}. Jeder Streifen braucht einen eigenen Pin. Hängen zwei Streifen hintereinander an einer Leitung, verbinden Sie sie im Schritt 1 zu einem.",
+    "tooLong": "Zu viele Pixel für einen Ausgang (höchstens {{max}}): {{names}}. Teilen Sie den Streifen auf.",
+    "colorHint": "GRB ist die Voreinstellung in WLED. Sind am Gerät Farben vertauscht, ändern Sie die Reihenfolge.",
+    "valuesTitle": "2. In WLED eintragen",
+    "missing": "fehlt",
+    "on": "an",
+    "off": "aus",
+    "presetTitle": "3. Effekte als Preset",
+    "presetText": "Erst wenn die Werte aus 2. am Gerät gespeichert sind: In WLED ein neues Preset anlegen, „Use current state“ abwählen und diesen Text einfügen. Beim Speichern wird er sofort gezeigt. Vorhandene Presets bleiben erhalten.",
+    "copy": "Text kopieren",
+    "copied": "Kopiert.",
+    "copyFailed": "Kopieren nicht möglich. Bitte markieren und kopieren Sie den Text selbst.",
+    "noPreset": "Ein Preset ist gerade nicht möglich: WLED ist nicht geladen, oder die Zeichnung hat zu viele Pixel.",
+    "bigMatrix": "Die Matrix hat mehr Pixel, als ein Ausgang ansteuern kann (höchstens {{max}}). Mehrere Ausgänge für eine Matrix unterstützt der Simulator noch nicht.",
+    "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1."
+  }
+}

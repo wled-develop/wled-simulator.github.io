@@ -1,0 +1,272 @@
+[
+  {
+    "id": "ws2812b-5v",
+    "name": "WS2812B (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "ws2812b-eco-5v",
+    "name": "WS2812B ECO (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "ws2813-5v",
+    "name": "WS2813 (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "sk6812-rgbw-5v",
+    "name": "SK6812 RGBW (5 V)",
+    "channels": "rgbw",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 30
+  },
+  {
+    "id": "ws2812-mini-5v",
+    "name": "WS2812 RGB mini (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60],
+    "wledType": 22
+  },
+  {
+    "id": "apa102-5v",
+    "name": "APA102 (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": true,
+    "group": 1,
+    "perM": [30, 60, 144],
+    "wledType": 51
+  },
+  {
+    "id": "ws2815-12v",
+    "name": "WS2815 (12 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "ws2815-eco-12v",
+    "name": "WS2815 ECO (12 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 1,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "ws2811-12v",
+    "name": "WS2811 (12 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "sk6812-rgbw-12v",
+    "name": "SK6812 RGBW (12 V)",
+    "channels": "rgbw",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 30
+  },
+  {
+    "id": "ws2814-rgbw-12v",
+    "name": "WS2814 RGBW (12 V)",
+    "channels": "rgbw",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60, 72, 96, 144],
+    "wledType": 30
+  },
+  {
+    "id": "ws2811-24v",
+    "name": "WS2811 (24 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 6,
+    "perM": [30, 60, 72, 84, 96, 144],
+    "wledType": 22
+  },
+  {
+    "id": "ws2814-rgbw-24v",
+    "name": "WS2814 RGBW (24 V)",
+    "channels": "rgbw",
+    "form": "strip",
+    "clock": false,
+    "group": 6,
+    "perM": [30, 60, 72, 84, 96, 144],
+    "wledType": 30
+  },
+  {
+    "id": "cob-rgb-12v",
+    "name": "COB RGB (WS28xx) (12 V)",
+    "channels": "rgb",
+    "form": "cob",
+    "clock": false,
+    "group": 12,
+    "perM": [240],
+    "wledType": 22
+  },
+  {
+    "id": "cob-rgb-24v",
+    "name": "COB RGB (WS28xx) (24 V)",
+    "channels": "rgb",
+    "form": "cob",
+    "clock": false,
+    "group": 12,
+    "perM": [240],
+    "wledType": 22
+  },
+  {
+    "id": "cob-rgbw-24v",
+    "name": "COB RGBW (WS2814) (24 V)",
+    "channels": "rgbw",
+    "form": "cob",
+    "clock": false,
+    "group": 14,
+    "perM": [196],
+    "wledType": 30
+  },
+  {
+    "id": "string-ws2811-5v",
+    "name": "Lichterkette WS2811 12 mm (5 V)",
+    "channels": "rgb",
+    "form": "string",
+    "clock": false,
+    "group": 1,
+    "perM": [10],
+    "wledType": 22
+  },
+  {
+    "id": "string-ws2811-12v",
+    "name": "Lichterkette WS2811 12 mm (12 V)",
+    "channels": "rgb",
+    "form": "string",
+    "clock": false,
+    "group": 1,
+    "perM": [10],
+    "wledType": 22
+  },
+  {
+    "id": "neon-ws2811-5v",
+    "name": "WS2811 Neon-Schlauch (5 V)",
+    "channels": "rgb",
+    "form": "neon",
+    "clock": false,
+    "group": 1,
+    "perM": [50],
+    "wledType": 22
+  },
+  {
+    "id": "ws2805-rgbcct-12v",
+    "name": "WS2805 RGBCCT (12 V)",
+    "channels": "rgbcct",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60],
+    "wledType": 32
+  },
+  {
+    "id": "ws2805-rgbcct-24v",
+    "name": "WS2805 RGBCCT (24 V)",
+    "channels": "rgbcct",
+    "form": "strip",
+    "clock": false,
+    "group": 6,
+    "perM": [30, 60, 84],
+    "wledType": 32
+  },
+  {
+    "id": "apa106-5v",
+    "name": "APA106 (5 V)",
+    "channels": "rgb",
+    "form": "single",
+    "clock": false,
+    "group": 1,
+    "perM": [],
+    "wledType": 27
+  },
+  {
+    "id": "sk9822-5v",
+    "name": "SK9822 (5 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": true,
+    "group": 1,
+    "perM": [30, 60, 144],
+    "wledType": 51
+  },
+  {
+    "id": "ws2818-12v",
+    "name": "WS2818 (12 V)",
+    "channels": "rgb",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60, 72, 96],
+    "wledType": 22
+  },
+  {
+    "id": "tm1814-rgbw-12v",
+    "name": "TM1814 RGBW (12 V)",
+    "channels": "rgbw",
+    "form": "strip",
+    "clock": false,
+    "group": 3,
+    "perM": [30, 60, 96],
+    "wledType": 31
+  },
+  {
+    "id": "pixel-ws2818-12v",
+    "name": "WS2818 Pixel-Kette IP68 (12 V)",
+    "channels": "rgb",
+    "form": "pixel",
+    "clock": false,
+    "group": 3,
+    "perM": [],
+    "wledType": 22
+  },
+  {
+    "id": "fcob-rgb-5v",
+    "name": "FCOB RGB (SK6812/WS2812) (5 V)",
+    "channels": "rgb",
+    "form": "cob",
+    "clock": false,
+    "group": 1,
+    "perM": [240],
+    "wledType": 22
+  }
+]

@@ -1,0 +1,55 @@
+# Publishes the WLED engine that belongs to the sources in engine/ as a release (no binaries in git).
+# Other workflows and local checkouts load it with `npm run engine:get`.
+name: Engine
+
+on:
+  push:
+    branches: [main]
+    paths: ['engine/**', 'scripts/engine-*.mjs', '.github/workflows/engine.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run engine:get
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: src/engine/generated/
+          if-no-files-found: error
+          retention-days: 1
+
+  # only this job may write; it installs and runs no third-party packages
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: src/engine/generated/
+      - run: npm run engine:publish
+        env:
+          GH_TOKEN: ${{ github.token }}
