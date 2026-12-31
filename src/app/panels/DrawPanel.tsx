@@ -7,6 +7,8 @@ import {
   isStrip,
   ledCount,
   ledType,
+  matrixSize,
+  panelCount,
   pixelCount,
   setRectSize,
   SHAPES,
@@ -17,6 +19,7 @@ import {
   type Strip,
 } from '../../core/model';
 import { isMeasurable, measured, perMetre } from '../../core/scale';
+import { MAX_FIELD, MAX_PANELS } from '../../core/wled';
 import { freeName, nextId, useApp, useSelected } from '../store';
 import { useNumber } from '../useNumber';
 import { TypePicker } from '../components/TypePicker';
@@ -243,26 +246,53 @@ function StripFields({ strip }: { strip: Strip }) {
 
 function MatrixFields({ matrix }: { matrix: Matrix }) {
   const { t } = useTranslation();
+  const format = useNumber();
   const update = useApp((s) => s.update);
-  const size = (label: string, key: 'cols' | 'rows') => (
+  const several = panelCount(matrix) > 1;
+  const [width, height] = matrixSize(matrix);
+  const size = (key: 'cols' | 'rows', count: 'across' | 'down') => (
     <div className="col">
-      <Field label={label}>
+      <Field label={t(several ? `panels.${key}` : `matrix.${key}`)}>
         <NumberInput
           integer
           value={matrix[key]}
           min={2}
-          max={255}
+          max={Math.floor(MAX_FIELD / matrix.panels[count])}
           onChange={(v) => update(matrix.id, (i) => ({ ...i, [key]: v }) as Matrix, `${key}-${matrix.id}`)}
+        />
+      </Field>
+    </div>
+  );
+  const panels = (key: 'across' | 'down', other: 'across' | 'down', pixels: number) => (
+    <div className="col">
+      <Field label={t(`panels.${key}`)}>
+        <NumberInput
+          integer
+          value={matrix.panels[key]}
+          min={1}
+          max={Math.min(Math.floor(MAX_PANELS / matrix.panels[other]), Math.floor(MAX_FIELD / pixels))}
+          onChange={(v) =>
+            update(matrix.id, (i) => ({ ...i, panels: { ...(i as Matrix).panels, [key]: v } }) as Matrix, `${key}-${matrix.id}`)
+          }
         />
       </Field>
     </div>
   );
   return (
     <>
-      <div className="row g-2">
-        {size(t('matrix.cols'), 'cols')}
-        {size(t('matrix.rows'), 'rows')}
+      <div className="row g-2 align-items-end">
+        {size('cols', 'across')}
+        {size('rows', 'down')}
       </div>
+      <div className="row g-2 align-items-end">
+        {panels('across', 'down', matrix.cols)}
+        {panels('down', 'across', matrix.rows)}
+      </div>
+      {several && (
+        <p className="alert alert-secondary py-2 small mb-2" data-testid="matrix-sum">
+          {t('panels.sum', { panels: panelCount(matrix), width, height, pixels: format(pixelCount(matrix)) })}
+        </p>
+      )}
       <h3 className="h6 mt-2">{t('matrix.wiring')}</h3>
       <MatrixWiring matrix={matrix} />
       <p className="small text-body-secondary">{t('matrix.wiringHint')}</p>

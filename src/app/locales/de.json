@@ -11,8 +11,12 @@
     "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "ready_one": "{{n}} Pixel · WLED {{version}}",
     "ready_other": "{{n}} Pixel · WLED {{version}}",
-    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix.",
-    "tooManyParts": "Der Simulator kann höchstens {{max}} Teile (Streifen und Matrix) anzeigen. Bitte löschen oder verbinden Sie Streifen."
+    "tooManyParts": "Der Simulator kann höchstens {{max}} Teile (Streifen und Matrizen) anzeigen. Bitte löschen oder verbinden Sie Streifen.",
+    "limit": {
+      "pixels": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix. Leere Plätze zwischen unterschiedlich großen Matrizen zählen mit.",
+      "panels": "WLED kann höchstens {{max}} Panels ansteuern, alle Matrizen zusammengezählt. Bitte verringern Sie die Zahl der Panels.",
+      "field": "Alle Matrizen zusammen sind zu groß: WLED ordnet sie in einem Feld an, das höchstens {{max}} Pixel breit und hoch sein kann."
+    }
   },
   "step": {
     "title": "Schritte",
@@ -46,7 +50,7 @@
     "note": {
       "skipped": "Nicht alle Ausgänge sind dabei: Relais, analoge Streifen, HUB75-Panels und Netzwerk-Ausgänge kann der Simulator nicht zeigen.",
       "type": "Mindestens ein LED-Typ ist im Simulator unbekannt und wurde durch einen anderen ersetzt; Farben und Weiß können abweichen. Behalten Sie dafür am Gerät den bisherigen „LED type“.",
-      "matrix": "Die Matrix wurde nicht übernommen, ihre Ausgänge sind als Streifen angelegt. Möglich ist bisher nur eine Matrix aus einem Panel, die genau den ersten Ausgang belegt.",
+      "matrix": "Die Matrix wurde nicht übernommen, ihre Ausgänge sind als Streifen angelegt. Möglich sind gleich große, gleich verkabelte Panels ohne Lücken, die mit dem ersten Ausgang beginnen und sich gleichmäßig auf ihre Ausgänge verteilen.",
       "order": "Die Startpositionen (Start) der Ausgänge weichen ab: Im Simulator folgen die Ausgänge lückenlos aufeinander.",
       "extras": "„Reversed“, „Skip first LEDs“, ein getauschter Weißkanal und „Color Order Override“ werden im Simulator nicht berücksichtigt."
     }
@@ -60,8 +64,7 @@
     "circle": "Kreis",
     "matrix": "Matrix",
     "scale": "Maßstab",
-    "scaleHint": "Bekannte Strecke im Foto markieren, damit Längen aus der Zeichnung folgen",
-    "oneMatrix": "Zurzeit ist nur eine Matrix möglich."
+    "scaleHint": "Bekannte Strecke im Foto markieren, damit Längen aus der Zeichnung folgen"
   },
   "shape": {
     "line": "Linie",
@@ -99,7 +102,7 @@
   "hint": {
     "scale": "Ziehen Sie auf der Fläche eine Linie über eine Strecke, deren Länge Sie kennen. Die Enden lassen sich verschieben.",
     "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Eingetippte Maße gelten immer, auch wenn die Zeichnung nicht maßstäblich ist.",
-    "effects": "Wählen Sie einen Streifen oder die Matrix im Bild oder in der Liste, dann den Effekt.",
+    "effects": "Wählen Sie einen Streifen oder eine Matrix im Bild oder in der Liste, dann den Effekt.",
     "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
     "shape": "Auf der Fläche ziehen.",
     "snap": "Auf der Fläche ziehen. Beginnen Sie an einem markierten Streifenende, wird es ein weiterer Abschnitt dieses Streifens.",
@@ -200,6 +203,20 @@
     "zigzag": "Zickzack (abwechselnd hin und zurück)",
     "same": "immer in gleicher Richtung"
   },
+  "panels": {
+    "cols": "Breite je Panel (Pixel)",
+    "rows": "Höhe je Panel (Pixel)",
+    "across": "Panels nebeneinander",
+    "down": "Panels übereinander",
+    "sum": "{{panels}} Panels ergeben zusammen {{width}} × {{height}} = {{pixels}} Pixel. Der Effekt läuft über alle Panels.",
+    "inside": "In jedem Panel",
+    "between": "Von Panel zu Panel",
+    "first": "Erstes Panel",
+    "direction": "Panels verbunden",
+    "horizontal": "waagerecht (Reihe für Reihe)",
+    "vertical": "senkrecht (Spalte für Spalte)",
+    "next": "Nächste Panel-Reihe oder -Spalte"
+  },
   "effect": {
     "search": "Effekt suchen",
     "list": "Effekte",
@@ -242,7 +259,10 @@
     "copied": "Kopiert.",
     "copyFailed": "Kopieren nicht möglich. Bitte markieren und kopieren Sie den Text selbst.",
     "noPreset": "Ein Preset ist gerade nicht möglich: WLED ist nicht geladen, oder die Zeichnung hat zu viele Pixel.",
-    "bigMatrix": "Die Matrix hat mehr Pixel, als ein Ausgang ansteuern kann (höchstens {{max}}). Mehrere Ausgänge für eine Matrix unterstützt der Simulator noch nicht.",
-    "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1."
+    "bigMatrix": "Zu viele Pixel für einen Ausgang (höchstens {{max}}): {{names}}. Erhöhen Sie oben „Ausgänge für diese Matrix“.",
+    "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1.",
+    "gap": "Ihre Matrizen sind unterschiedlich groß. WLED ordnet sie in einem Feld von {{width}} × {{height}} Pixeln an und zählt die {{gap}} leeren Plätze mit. Deshalb beginnt der erste Streifen erst bei {{start}}: Schalten Sie in WLED „Custom bus start indices“ ein und tragen Sie die Werte bei „Start“ ein.",
+    "output": "Ausgang {{n}}: {{text}}",
+    "outputs": "Ausgänge für diese Matrix"
   }
 }

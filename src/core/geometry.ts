@@ -1,4 +1,4 @@
-import type { Matrix, Pt, Section, Strip } from './model';
+import type { Matrix, Pt, Section, Strip, Wiring } from './model';
 
 export const dist = (a: Pt, b: Pt): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const shift = (p: Pt, d: Pt): Pt => [p[0] + d[0], p[1] + d[1]];
@@ -100,23 +100,45 @@ export function sectionLeds(s: Section, n: number): Pt[] {
   return along(path(real), n).map(([x, y]) => [a[0] + (x / s.width) * (b[0] - a[0]), a[1] + (y / s.height) * (b[1] - a[1])]);
 }
 
-/** LED centres of a matrix in the order of the wiring, i.e. the order in which the engine returns the pixels */
-export function matrixLeds(m: Matrix): Pt[] {
-  const [a, b] = m.points;
-  const w = (b[0] - a[0]) / m.cols;
-  const h = (b[1] - a[1]) / m.rows;
-  const right = m.firstLed === 1 || m.firstLed === 2;
-  const bottom = m.firstLed > 1;
-  const [lines, perLine] = m.vertical ? [m.cols, m.rows] : [m.rows, m.cols];
+/** Column and row of all cells of a grid in the order of the wiring, as in WLED's setUpMatrix() */
+export function wired(cols: number, rows: number, { first, vertical, serpentine }: Wiring): Pt[] {
+  const right = first === 1 || first === 2;
+  const bottom = first > 1;
+  const [lines, perLine] = vertical ? [cols, rows] : [rows, cols];
   const result: Pt[] = [];
   for (let l = 0; l < lines; l++) {
     for (let k = 0; k < perLine; k++) {
-      const inLine = m.serpentine && l % 2 ? perLine - 1 - k : k;
-      const [x, y] = m.vertical ? [l, inLine] : [inLine, l];
-      result.push([a[0] + ((right ? m.cols - 1 - x : x) + 0.5) * w, a[1] + ((bottom ? m.rows - 1 - y : y) + 0.5) * h]);
+      const inLine = serpentine && l % 2 ? perLine - 1 - k : k;
+      const [x, y] = vertical ? [l, inLine] : [inLine, l];
+      result.push([right ? cols - 1 - x : x, bottom ? rows - 1 - y : y]);
     }
   }
   return result;
+}
+/** Column and row of each panel, in the order of the data */
+export const panelCells = (m: Matrix): Pt[] => wired(m.panels.across, m.panels.down, m.panels);
+
+/** The panels as drawn, in the order of the data */
+export function panelBoxes(m: Matrix): [Pt, Pt][] {
+  const [a, b] = m.points;
+  const w = (b[0] - a[0]) / m.panels.across;
+  const h = (b[1] - a[1]) / m.panels.down;
+  return panelCells(m).map(([x, y]) => [
+    [a[0] + x * w, a[1] + y * h],
+    [a[0] + (x + 1) * w, a[1] + (y + 1) * h],
+  ]);
+}
+/** Corner at which the data comes in */
+export const matrixStart = (m: Matrix): Pt => corners(panelBoxes(m)[0]!)[m.firstLed]!;
+
+/** LED centres of a matrix in the order of the wiring, i.e. the order in which the engine returns the pixels */
+export function matrixLeds(m: Matrix): Pt[] {
+  const leds = wired(m.cols, m.rows, { first: m.firstLed, vertical: m.vertical, serpentine: m.serpentine });
+  return panelBoxes(m).flatMap(([a, b]) => {
+    const w = (b[0] - a[0]) / m.cols;
+    const h = (b[1] - a[1]) / m.rows;
+    return leds.map(([x, y]): Pt => [a[0] + (x + 0.5) * w, a[1] + (y + 0.5) * h]);
+  });
 }
 
 /** Points the visitor can drag */

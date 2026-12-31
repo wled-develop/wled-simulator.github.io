@@ -11,8 +11,12 @@
     "error": "The WLED effects could not be loaded. Please reload the page.",
     "ready_one": "{{n}} pixel · WLED {{version}}",
     "ready_other": "{{n}} pixels · WLED {{version}}",
-    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller.",
-    "tooManyParts": "The simulator can show at most {{max}} parts (strips and matrix). Please delete or join strips."
+    "tooManyParts": "The simulator can show at most {{max}} parts (strips and matrices). Please delete or join strips.",
+    "limit": {
+      "pixels": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller. Empty places between matrices of different sizes count too.",
+      "panels": "WLED can control at most {{max}} panels, all matrices counted together. Please reduce the number of panels.",
+      "field": "All matrices together are too large: WLED arranges them in one field that can be at most {{max}} pixels wide and high."
+    }
   },
   "step": {
     "title": "Steps",
@@ -46,7 +50,7 @@
     "note": {
       "skipped": "Some outputs are missing: the simulator cannot show relays, analog strips, HUB75 panels and network outputs.",
       "type": "At least one LED type is unknown to the simulator and was replaced by another one; colours and white may differ. Keep the present “LED type” for it on the device.",
-      "matrix": "The matrix was not imported; its outputs were added as strips. So far only a matrix with a single panel that is exactly the first output is possible.",
+      "matrix": "The matrix was not imported; its outputs were added as strips. Possible are panels of the same size and wiring without gaps that begin with the first output and are spread evenly over their outputs.",
       "order": "The start positions (Start) of the outputs differ: in the simulator the outputs follow each other without gaps.",
       "extras": "The simulator ignores “Reversed”, “Skip first LEDs”, a swapped white channel and “Color Order Override”."
     }
@@ -60,8 +64,7 @@
     "circle": "Circle",
     "matrix": "Matrix",
     "scale": "Scale",
-    "scaleHint": "Mark a known distance in the photo so that lengths follow from the drawing",
-    "oneMatrix": "Only one matrix is possible at the moment."
+    "scaleHint": "Mark a known distance in the photo so that lengths follow from the drawing"
   },
   "shape": {
     "line": "Line",
@@ -99,7 +102,7 @@
   "hint": {
     "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
     "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. Typed sizes always count, even if the drawing is not to scale.",
-    "effects": "Choose a strip or the matrix in the picture or in the list, then the effect.",
+    "effects": "Choose a strip or a matrix in the picture or in the list, then the effect.",
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
     "shape": "Drag on the drawing area.",
     "snap": "Drag on the drawing area. If you start at a marked end of a strip, it becomes another section of that strip.",
@@ -200,6 +203,20 @@
     "zigzag": "zigzag (back and forth)",
     "same": "always in the same direction"
   },
+  "panels": {
+    "cols": "Width per panel (pixels)",
+    "rows": "Height per panel (pixels)",
+    "across": "Panels side by side",
+    "down": "Panels one above the other",
+    "sum": "{{panels}} panels make {{width}} × {{height}} = {{pixels}} pixels together. The effect runs across all panels.",
+    "inside": "Inside each panel",
+    "between": "From panel to panel",
+    "first": "First panel",
+    "direction": "Panels connected",
+    "horizontal": "horizontally (row by row)",
+    "vertical": "vertically (column by column)",
+    "next": "Next row or column of panels"
+  },
   "effect": {
     "search": "Search effect",
     "list": "Effects",
@@ -242,7 +259,10 @@
     "copied": "Copied.",
     "copyFailed": "Copying is not possible. Please select and copy the text yourself.",
     "noPreset": "A preset is not possible right now: WLED is not loaded, or the drawing has too many pixels.",
-    "bigMatrix": "The matrix has more pixels than one output can control (at most {{max}}). The simulator does not support several outputs for one matrix yet.",
-    "tooMany": "{{count}} outputs are too many: an ESP32 has at most {{max}}, smaller controllers have fewer. Connect strips in step 1."
+    "bigMatrix": "Too many pixels for one output (at most {{max}}): {{names}}. Increase “Outputs for this matrix” above.",
+    "tooMany": "{{count}} outputs are too many: an ESP32 has at most {{max}}, smaller controllers have fewer. Connect strips in step 1.",
+    "gap": "Your matrices have different sizes. WLED arranges them in one field of {{width}} × {{height}} pixels and also counts the {{gap}} empty places. That is why the first strip only begins at {{start}}: switch on “Custom bus start indices” in WLED and enter the values for “Start”.",
+    "output": "Output {{n}}: {{text}}",
+    "outputs": "Outputs for this matrix"
   }
 }

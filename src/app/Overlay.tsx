@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, path } from '../core/geometry';
+import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, matrixStart, panelBoxes, path } from '../core/geometry';
 import { stripEnds } from '../core/edit';
 import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
 import { useApp } from './store';
 import { useNumber } from './useNumber';
+import { panelRows } from '../core/wled';
 
 const list = (points: Pt[]) => points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
 const Dot = ({
@@ -30,6 +31,7 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
   const band = Math.max(26, (touch ? 24 : 14) * scale);
   const grip = Math.max(9 * unit, touch ? 12 * scale : 0);
   const single = selection.ids.length === 1;
+  const rows = panelRows(items);
   const isSelected = (i: Item) => step !== 'export' && selection.ids.includes(i.id);
   const active = (k: number) => selection.section === null || selection.section === k;
 
@@ -64,6 +66,20 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
         <polyline points={list(leds)} className="sim-wire" />
         <rect x={last[0] - 5} y={last[1] - 5} width={10} height={10} className="sim-mark" />
         {step === 'export' && <Dot at={leds[0]!} r={6 * unit} className="sim-mark" />}
+        {rows.length > 1 &&
+          panelBoxes(m).map(([a, b], k) => (
+            <text
+              key={k}
+              x={(a[0] + b[0]) / 2}
+              y={(a[1] + b[1]) / 2 + 5 * unit}
+              textAnchor="middle"
+              className="sim-number"
+              style={{ fontSize: 15 * unit }}
+              data-testid="panel-number"
+            >
+              P{rows.filter((r) => r.id === m.id)[k]!.n}
+            </text>
+          ))}
       </>
     );
   };
@@ -108,8 +124,8 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
             })
           : editable && (
               <>
-                <Dot at={corners(i.points)[i.firstLed]!} r={9 * unit} className="sim-mark sim-big" />
-                <Dot at={corners(i.points)[i.firstLed]!} r={grip} className="sim-grip" data-id={i.id} data-section={0} data-start />
+                <Dot at={matrixStart(i)} r={9 * unit} className="sim-mark sim-big" />
+                <Dot at={matrixStart(i)} r={grip} className="sim-grip" data-id={i.id} data-section={0} data-start />
               </>
             )}
       </>

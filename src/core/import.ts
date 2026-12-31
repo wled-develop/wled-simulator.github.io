@@ -1,5 +1,19 @@
-import { defaultDensity, ledType, LED_TYPES, newMatrix, newSection, newStrip, type Item, type Matrix, type Strip } from './model';
-import { COLOR_ORDERS } from './wled';
+import {
+  defaultDensity,
+  ledType,
+  LED_TYPES,
+  matrixSize,
+  newMatrix,
+  newSection,
+  newStrip,
+  pixelCount,
+  type Item,
+  type Matrix,
+  type Pins,
+  type Strip,
+  type Wiring,
+} from './model';
+import { COLOR_ORDERS, exceeded, lines, MAX_PANELS, maxOutputs, panels, withOutputs } from './wled';
 
 /** What could not be taken over one to one; each one is told to the visitor */
 export const IMPORT_NOTES = ['skipped', 'type', 'matrix', 'order', 'extras'] as const;
@@ -49,6 +63,8 @@ interface Output {
   colorOrder: string;
 }
 
+const pinsOf = ({ pins, type }: Output): Pins => ({ gpio: pins[0]!, clockGpio: ledType(type).clock ? pins[1]! : null });
+
 /** Type numbers from WLED's const.h. The file does not say which product it is, so the first one that fits is taken. */
 function typeFor(wledType: number): { id: string; exact: boolean } | null {
   const replaced = REPLACEMENTS[wledType];
@@ -61,15 +77,42 @@ function lengthFor(pixels: number, s: Pick<Strip, 'perM' | 'group'>): number {
   return Math.floor(Number(((pixels * s.group * 100) / s.perM).toFixed(6))) / 100;
 }
 
-/** The one matrix the simulator can show: a single panel that is exactly the first output */
-function matrixFrom(v: unknown, first: Output): Pick<Matrix, 'cols' | 'rows' | 'firstLed' | 'vertical' | 'serpentine'> | null {
-  const panels = list(object(v).panels);
-  const p = object(panels[0]);
-  const cols = integer(p.w, 2, 255);
-  const rows = integer(p.h, 2, 255);
-  if (panels.length !== 1 || !cols || !rows || p.x || p.y || first.start !== 0 || first.length !== cols * rows) return null;
+const flags = [false, true];
+const WIRINGS: Wiring[] = [0, 1, 2, 3].flatMap((first) =>
+  flags.flatMap((vertical) => flags.map((s) => ({ first, vertical, serpentine: !s }))),
+);
+
+/**
+ * A matrix the simulator can show: equal panels without gaps, wired in one of the usual ways, on one or more outputs of
+ * the same kind that share it evenly. Also returns how many outputs it takes.
+ */
+function matrixFrom(v: unknown, all: Output[]): { matrix: Matrix; used: number } | null {
+  const { mpc, panels: found } = object(v);
+  const raw = list(found).slice(0, integer(mpc ?? 1, 1, MAX_PANELS) ?? MAX_PANELS).map(object); // prettier-ignore
+  const p = raw[0];
+  const cols = integer(p?.w, 2, 255);
+  const rows = integer(p?.h, 2, 255);
+  if (!p || !cols || !rows) return null;
+  const count = (key: 'x' | 'y') => new Set(raw.map((q) => q[key] ?? 0)).size;
+  const [across, down] = [count('x'), count('y')];
+  if (across * down !== raw.length) return null;
+  const is = raw.map((q) => ({ x: q.x ?? 0, y: q.y ?? 0, w: q.w, h: q.h, b: !!q.b, r: !!q.r, v: !!q.v, s: !!q.s }));
   const firstLed = p.b ? (p.r ? 2 : 3) : p.r ? 1 : 0;
-  return { cols, rows, firstLed, vertical: !!p.v, serpentine: !!p.s };
+  const base = { ...newMatrix(1, '', [[0, 0], [1, 1]]), cols, rows, firstLed, vertical: !!p.v, serpentine: !!p.s }; // prettier-ignore
+  const matrix = WIRINGS.map((w): Matrix => ({ ...base, panels: { across, down, ...w } })).find((m) =>
+    panels([m]).every((q, k) => (Object.keys(q) as (keyof typeof q)[]).every((key) => q[key] === is[k]![key])),
+  );
+  if (!matrix || exceeded([matrix])) return null;
+  const total = pixelCount(matrix);
+  let used = 0;
+  for (let at = 0; at < total; used++) {
+    const o = all[used];
+    if (!o || o.start !== at || o.type !== all[0]!.type || o.colorOrder !== all[0]!.colorOrder) return null;
+    at += o.length;
+  }
+  if (used > maxOutputs(matrix)) return null;
+  const whole = withOutputs(matrix, used);
+  return lines(whole).every((l, k) => l.length === all[k]!.length) ? { matrix: whole, used } : null;
 }
 
 /**
@@ -117,25 +160,36 @@ export function importConfig(json: string, names: Names): Imported | null {
     next += o.length;
   }
 
-  const matrix = led.matrix ? matrixFrom(led.matrix, outputs[0]!) : null;
-  if (led.matrix && !matrix) notes.add('matrix');
-  const strips = outputs.length - (matrix ? 1 : 0);
-  const right = matrix ? 800 : 1180;
-  const items = outputs.map((o, index): Item => {
-    const id = index + 1;
+  const found = led.matrix ? matrixFrom(led.matrix, outputs) : null;
+  if (led.matrix && !found) notes.add('matrix');
+  const common = (o: Output) => {
     const type = ledType(o.type);
-    const common = { type: type.id, gpio: o.pins[0]!, clockGpio: type.clock ? o.pins[1]! : null, colorOrder: o.colorOrder };
-    if (matrix && index === 0) {
-      const unit = 340 / Math.max(matrix.cols, matrix.rows);
-      const size = [Math.max(40, matrix.cols * unit), Math.max(40, matrix.rows * unit)] as const;
-      const corner = [1030 - size[0] / 2, 400 - size[1] / 2] as const;
-      return { ...newMatrix(id, names.matrix(id), [[...corner], [corner[0] + size[0], corner[1] + size[1]]]), ...common, ...matrix };
-    }
-    const n = matrix ? index : index + 1;
-    const y = Math.round((800 * n) / (strips + 1));
+    return { type: type.id, ...pinsOf(o), colorOrder: o.colorOrder };
+  };
+  const items: Item[] = [];
+  if (found) {
+    const { matrix, used } = found;
+    const [cols, rows] = matrixSize(matrix);
+    const unit = 340 / Math.max(cols, rows);
+    const size = [Math.max(40, cols * unit), Math.max(40, rows * unit)] as const;
+    const corner = [1030 - size[0] / 2, 400 - size[1] / 2] as const;
+    items.push({
+      ...matrix,
+      name: names.matrix(1),
+      points: [[...corner], [corner[0] + size[0], corner[1] + size[1]]],
+      ...common(outputs[0]!),
+      moreOutputs: outputs.slice(1, used).map(pinsOf),
+    });
+  }
+  const strips = outputs.slice(found?.used ?? 0);
+  const right = found ? 800 : 1180;
+  strips.forEach((o, index) => {
+    const id = items.length + 1;
+    const type = ledType(o.type);
+    const y = Math.round((800 * (index + 1)) / (strips.length + 1));
     const size = { perM: defaultDensity(type), group: type.group };
     const line = newSection('line', [[100, y], [right, y]], lengthFor(o.length, size)); // prettier-ignore
-    return { ...newStrip(id, names.strip(id), [line]), ...common, ...size };
+    items.push({ ...newStrip(id, names.strip(id), [line]), ...common(o), ...size });
   });
   return { items, notes: [...notes] };
 }

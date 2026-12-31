@@ -1,11 +1,14 @@
 import { IMPORT_NOTES, type ImportNote } from './import';
+import { MAX_OUTPUTS, MAX_PANELS } from './wled';
 import { followScale, MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
 import {
   LED_TYPES,
+  newMatrix,
   SETTING_KEYS,
   SHAPES,
   type Item,
   type Matrix,
+  type Pins,
   type Project,
   type Pt,
   type Section,
@@ -14,7 +17,7 @@ import {
 } from './model';
 
 /** Raise it when an older page could no longer read the file correctly */
-export const FORMAT = 1;
+export const FORMAT = 2; // 2: several matrices, panels and outputs
 const APP = 'wled-simulator';
 
 /** Everything a visitor can save (SIM-60) */
@@ -101,6 +104,17 @@ function scale(v: unknown): Scale {
   return { points: [a!, b!], length: s.length === null ? null : number(s.length, MIN_LENGTH, MAX_LENGTH) };
 }
 
+const pins = (v: unknown): Pins => {
+  const p = object(v);
+  return { gpio: pin(p.gpio), clockGpio: pin(p.clockGpio) };
+};
+function panels(v: unknown): Matrix['panels'] {
+  const p = object(v);
+  const across = integer(p.across, 1, MAX_PANELS);
+  const down = integer(p.down, 1, Math.floor(MAX_PANELS / across));
+  return { across, down, first: integer(p.first, 0, 3), vertical: flag(p.vertical), serpentine: flag(p.serpentine) };
+}
+
 /** Takes over known fields only, so nothing else from the file gets into the page (SIM-54) */
 function item(v: unknown, index: number): Item {
   const i = object(v);
@@ -133,6 +147,9 @@ function item(v: unknown, index: number): Item {
     firstLed: integer(i.firstLed, 0, 3),
     vertical: flag(i.vertical),
     serpentine: flag(i.serpentine),
+    // files of format 1 know one panel and one output only
+    panels: i.panels === undefined ? newMatrix(0, '', [a!, b!]).panels : panels(i.panels),
+    moreOutputs: i.moreOutputs === undefined ? [] : list(i.moreOutputs, 0, MAX_OUTPUTS - 1).map(pins),
   } satisfies Matrix;
 }
 
@@ -147,7 +164,6 @@ export function readProject(json: string): ReadResult {
     if (p.app !== APP) throw new Invalid();
     if (integer(p.format, 1, Number.MAX_SAFE_INTEGER) > FORMAT) return { error: 'newer' };
     const items = list(p.items, 0, 500).map(item);
-    if (items.filter((i) => i.kind === 'matrix').length > 1) throw new Invalid();
     const known = p.scale === undefined || p.scale === null ? null : scale(p.scale);
     return {
       project: {

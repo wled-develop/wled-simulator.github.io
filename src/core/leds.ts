@@ -1,5 +1,6 @@
 import { matrixLeds, sectionLeds } from './geometry';
-import { inWledOrder, isStrip, ledType, pixelCount, totalLength, type Item, type Pt, type Strip } from './model';
+import { isStrip, ledType, matrixSize, pixelCount, totalLength, type Item, type Pt, type Strip } from './model';
+import { layout } from './wled';
 
 /** Where one WLED pixel lights up: single LEDs, or pieces of a continuous line (COB, neon) */
 export interface PixelSpot {
@@ -38,11 +39,20 @@ function stripSpots(s: Strip): PixelSpot[] {
   });
 }
 
-/** One entry per pixel, in the order of the engine's output */
-export const pixelSpots = (items: Item[]): PixelSpot[] =>
-  inWledOrder(items).flatMap((i) => {
-    if (isStrip(i)) return stripSpots(i);
-    const [a, b] = i.points;
-    const radius = Math.max(1.6, Math.min((b[0] - a[0]) / i.cols, (b[1] - a[1]) / i.rows) * 0.36);
-    return matrixLeds(i).map((p) => ({ points: [p], lines: null, radius, matrix: true }));
-  });
+const NOWHERE: PixelSpot = { points: [], lines: null, radius: 0, matrix: true };
+
+/** One entry per pixel, in the order of the engine's output; places of the 2D field without an LED have no points */
+export function pixelSpots(items: Item[]): PixelSpot[] {
+  const spots: PixelSpot[] = [];
+  for (const { item, start } of layout(items).parts) {
+    while (spots.length < start) spots.push(NOWHERE);
+    if (isStrip(item)) for (const s of stripSpots(item)) spots.push(s);
+    else {
+      const [a, b] = item.points;
+      const [cols, rows] = matrixSize(item);
+      const radius = Math.max(1.6, Math.min((b[0] - a[0]) / cols, (b[1] - a[1]) / rows) * 0.36);
+      for (const p of matrixLeds(item)) spots.push({ points: [p], lines: null, radius, matrix: true });
+    }
+  }
+  return spots;
+}
