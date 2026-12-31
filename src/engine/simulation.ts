@@ -1,12 +1,10 @@
-import type { Project, Settings } from '../core/model';
+import { SETTING_KEYS, type Project, type Settings } from '../core/model';
 import { engineConfig, totalPixels, wledState } from '../core/wled';
 import type { Effect } from './effects';
 import { Engine } from './engine';
 
 /** MAX_LEDS of WLED on an ESP32 (const.h) */
 export const MAX_PIXELS = 16384;
-/** What WLED loads as defaults of an effect */
-const DEFAULTS = ['sx', 'ix', 'pal', 'c1', 'c2', 'c3', 'o1', 'o2', 'o3', 'm12', 'si', 'mi', 'rY', 'mY', 'tp'];
 /** After a new setup the effects start from the beginning; when paused, show them after about 1.5 s */
 const WARM_UP_FRAMES = 60;
 export const FRAME_MS = 24;
@@ -40,7 +38,7 @@ export class Simulation {
     ask({ fx: effect ? 0 : 1, sx: 128, ix: 128, pal: 0, ...current });
     ask({ fx: effect, fxdef: true });
     const seg = (this.#defaults.getState().seg as Settings[])[0]!;
-    return Object.fromEntries(DEFAULTS.flatMap((k) => (seg[k] === undefined ? [] : [[k, seg[k]]])));
+    return Object.fromEntries(SETTING_KEYS.flatMap((k) => (seg[k] === undefined ? [] : [[k, seg[k]]])));
   }
 
   /** Hands the drawing over to WLED. False if it has more pixels than WLED can handle or none at all. */

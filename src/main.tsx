@@ -6,12 +6,12 @@ import './app/app.scss';
 import { countVisit, initI18n } from './shared';
 import { App } from './app/App';
 import { site } from './app/site';
-import { startWithSample } from './app/start';
+import { start } from './app/start';
 import de from './app/locales/de.json';
 import en from './app/locales/en.json';
 
 initI18n(site.languages, { de, en });
-startWithSample(i18n.t);
+start(i18n.t);
 if (site.counter) countVisit();
 
 createRoot(document.getElementById('root')!).render(

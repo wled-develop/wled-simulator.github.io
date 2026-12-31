@@ -10,9 +10,15 @@ const HISTORY = 50;
 /** Changes with the same key within this time are one step for "undo" (typing, sliders) */
 const MERGE_MS = 1000;
 
-interface AppState extends Project {
-  past: Project[];
-  future: Project[];
+/** What "undo" brings back */
+export interface Snapshot extends Project {
+  /** own photo as data URL, null = sample room */
+  photo: string | null;
+}
+
+interface AppState extends Snapshot {
+  past: Snapshot[];
+  future: Snapshot[];
   /** key of the last change; changes of one drag ("drag...") are always merged */
   lastKey: string | null;
   lastAt: number;
@@ -23,11 +29,12 @@ interface AppState extends Project {
   /** the next shape is added to the selected strip */
   append: boolean;
   running: boolean;
-  photo: string | null;
   photoLevel: number;
   glow: number;
+  /** the browser could not store the last change */
+  unsaved: boolean;
 
-  change: (next: Partial<Project>, key?: string) => void;
+  change: (next: Partial<Snapshot>, key?: string) => void;
   /** takes back the running drag without a trace */
   cancel: (key: string) => void;
   update: (id: number, fn: (item: Item) => Item, key?: string) => void;
@@ -40,7 +47,7 @@ interface AppState extends Project {
   fillSettings: (defaults: (effect: number, current: Settings) => Settings) => void;
 }
 
-const project = ({ items, brightness }: Project): Project => ({ items, brightness });
+const snapshot = ({ items, brightness, photo }: Snapshot): Snapshot => ({ items, brightness, photo });
 const existing = (s: Selection, items: Item[]): Selection => ({ ids: s.ids.filter((id) => items.some((i) => i.id === id)), section: null });
 
 export const useApp = create<AppState>()((set, get) => ({
@@ -58,6 +65,7 @@ export const useApp = create<AppState>()((set, get) => ({
   photo: null,
   photoLevel: 35,
   glow: 60,
+  unsaved: false,
 
   change: (next, key) => {
     const s = get();
@@ -66,7 +74,7 @@ export const useApp = create<AppState>()((set, get) => ({
     set({
       ...next,
       ...(next.items ? { items: inWledOrder(next.items) } : {}),
-      past: merge ? s.past : [...s.past, project(s)].slice(-HISTORY),
+      past: merge ? s.past : [...s.past, snapshot(s)].slice(-HISTORY),
       future: [],
       lastKey: key ?? null,
       lastAt: now,
@@ -84,7 +92,7 @@ export const useApp = create<AppState>()((set, get) => ({
     set({
       ...last,
       past: s.past.slice(0, -1),
-      future: [project(s), ...s.future],
+      future: [snapshot(s), ...s.future],
       lastKey: null,
       selection: existing(s.selection, last.items),
     });
@@ -93,7 +101,7 @@ export const useApp = create<AppState>()((set, get) => ({
     const s = get();
     const [next, ...future] = s.future;
     if (!next) return;
-    set({ ...next, past: [...s.past, project(s)], future, lastKey: null, selection: existing(s.selection, next.items) });
+    set({ ...next, past: [...s.past, snapshot(s)], future, lastKey: null, selection: existing(s.selection, next.items) });
   },
   select: (selection) => set({ selection }),
   setStep: (step) =>

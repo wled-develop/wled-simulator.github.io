@@ -1,0 +1,153 @@
+import {
+  LED_TYPES,
+  ledCount,
+  SETTING_KEYS,
+  SHAPES,
+  type Item,
+  type Matrix,
+  type Project,
+  type Pt,
+  type Section,
+  type Settings,
+  type Strip,
+} from './model';
+
+/** Raise it when an older page could no longer read the file correctly */
+export const FORMAT = 1;
+const APP = 'wled-simulator';
+
+/** Everything a visitor can save (SIM-60) */
+export interface SavedProject extends Project {
+  photoLevel: number;
+  glow: number;
+  /** the visitor's own photo as data URL; null = sample room */
+  photo: string | null;
+}
+export type ReadResult = { project: SavedProject } | { error: 'invalid' | 'newer' };
+
+/** Far beyond anything that can be simulated; only protects the browser from broken files */
+const MAX_LEDS = 1_000_000;
+const FAR = 100_000;
+const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+class Invalid extends Error {}
+type Raw = Record<string, unknown>;
+
+const object = (v: unknown): Raw => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Invalid();
+  return v as Raw;
+};
+const list = (v: unknown, min: number, max: number): unknown[] => {
+  if (!Array.isArray(v) || v.length < min || v.length > max) throw new Invalid();
+  return v;
+};
+const number = (v: unknown, min: number, max: number): number => {
+  if (typeof v !== 'number' || !(v >= min && v <= max)) throw new Invalid();
+  return v;
+};
+const integer = (v: unknown, min: number, max: number): number => {
+  if (!Number.isInteger(v)) throw new Invalid();
+  return number(v, min, max);
+};
+const flag = (v: unknown): boolean => {
+  if (typeof v !== 'boolean') throw new Invalid();
+  return v;
+};
+const text = (v: unknown, pattern: RegExp): string => {
+  if (typeof v !== 'string' || !pattern.test(v)) throw new Invalid();
+  return v;
+};
+const oneOf = <T>(v: unknown, values: readonly T[]): T => {
+  if (!values.includes(v as T)) throw new Invalid();
+  return v as T;
+};
+const pin = (v: unknown) => (v === null ? null : integer(v, 0, 48));
+const point = (v: unknown): Pt => {
+  const [x, y] = list(v, 2, 2);
+  return [number(x, -FAR, FAR), number(y, -FAR, FAR)];
+};
+
+function section(v: unknown): Section {
+  const s = object(v);
+  const shape = oneOf(s.shape, SHAPES);
+  const count = shape === 'arc' ? 3 : 2;
+  return {
+    shape,
+    points: list(s.points, count, shape === 'line' ? 500 : count).map(point),
+    length: number(s.length, 0, FAR),
+    reversed: flag(s.reversed),
+    start: number(s.start, -1000, 1000),
+    width: number(s.width, 0, FAR),
+    height: number(s.height, 0, FAR),
+  };
+}
+
+function settings(v: unknown): Settings {
+  const s = object(v);
+  return Object.fromEntries(
+    SETTING_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, typeof s[k] === 'boolean' ? s[k] : integer(s[k], 0, 255)]),
+  );
+}
+
+/** Takes over known fields only, so nothing else from the file gets into the page (SIM-54) */
+function item(v: unknown, index: number): Item {
+  const i = object(v);
+  const [c1, c2, c3] = list(i.colors, 3, 3).map((c) => text(c, /^#[0-9a-f]{6}$/i));
+  const common = {
+    id: index + 1,
+    name: text(i.name, /^[^]{0,500}$/),
+    type: oneOf(
+      i.type,
+      LED_TYPES.map((t) => t.id),
+    ),
+    effect: integer(i.effect, 0, 255),
+    settings: settings(i.settings),
+    reverse: flag(i.reverse),
+    colors: [c1, c2, c3] as [string, string, string],
+    gpio: pin(i.gpio),
+    clockGpio: pin(i.clockGpio),
+    colorOrder: text(i.colorOrder, /^(?!.*(.).*\1)[RGB]{3}$/),
+    group: integer(i.group, 1, 100),
+  };
+  if (oneOf(i.kind, ['strip', 'matrix']) === 'strip')
+    return { ...common, kind: 'strip', sections: list(i.sections, 1, 500).map(section), perM: integer(i.perM, 1, 2000) } satisfies Strip;
+  const [a, b] = list(i.points, 2, 2).map(point);
+  return {
+    ...common,
+    kind: 'matrix',
+    points: [a!, b!],
+    cols: integer(i.cols, 2, 255),
+    rows: integer(i.rows, 2, 255),
+    firstLed: integer(i.firstLed, 0, 3),
+    vertical: flag(i.vertical),
+    serpentine: flag(i.serpentine),
+  } satisfies Matrix;
+}
+
+export function writeProject(p: SavedProject, wled: string): string {
+  const { items, brightness, photoLevel, glow, photo } = p;
+  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo });
+}
+
+export function readProject(json: string): ReadResult {
+  try {
+    const p = object(JSON.parse(json));
+    if (p.app !== APP) throw new Invalid();
+    if (integer(p.format, 1, Number.MAX_SAFE_INTEGER) > FORMAT) return { error: 'newer' };
+    const items = list(p.items, 0, 500).map(item);
+    if (items.filter((i) => i.kind === 'matrix').length > 1) throw new Invalid();
+    if (items.reduce((sum, i) => sum + ledCount(i), 0) > MAX_LEDS) throw new Invalid();
+    return {
+      project: {
+        items,
+        brightness: integer(p.brightness, 1, 255),
+        photoLevel: number(p.photoLevel, -100, 100),
+        glow: number(p.glow, 0, 100),
+        photo: p.photo === null ? null : text(p.photo, PHOTO),
+      },
+    };
+  } catch (e) {
+    if (e instanceof Invalid || e instanceof SyntaxError) return { error: 'invalid' };
+    throw e;
+  }
+}

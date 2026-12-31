@@ -24,6 +24,8 @@ export interface Section {
 
 /** Effect settings with WLED's names (sx, ix, c1, o1, pal, ...) */
 export type Settings = Record<string, number | boolean>;
+/** What WLED loads as defaults of an effect */
+export const SETTING_KEYS = ['sx', 'ix', 'pal', 'c1', 'c2', 'c3', 'o1', 'o2', 'o3', 'm12', 'si', 'mi', 'rY', 'mY', 'tp'];
 
 interface Common {
   id: number;
