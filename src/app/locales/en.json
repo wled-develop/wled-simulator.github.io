@@ -103,7 +103,7 @@
     "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
     "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. Typed sizes always count, even if the drawing is not to scale.",
     "effects": "Choose a strip or a matrix in the picture or in the list, then the effect.",
-    "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
+    "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED, for each output if there are several.",
     "shape": "Drag on the drawing area.",
     "snap": "Drag on the drawing area. If you start at a marked end of a strip, it becomes another section of that strip.",
     "append": "Drag the next section. Start at the end of the strip: directly connected. Start elsewhere: with a cable in between.",
@@ -263,6 +263,7 @@
     "tooMany": "{{count}} outputs are too many: an ESP32 has at most {{max}}, smaller controllers have fewer. Connect strips in step 1.",
     "gap": "Your matrices have different sizes. WLED arranges them in one field of {{width}} × {{height}} pixels and also counts the {{gap}} empty places. That is why the first strip only begins at {{start}}: switch on “Custom bus start indices” in WLED and enter the values for “Start”.",
     "output": "Output {{n}}: {{text}}",
-    "outputs": "Outputs for this matrix"
+    "outputs": "Outputs for this matrix",
+    "startLimit": "WLED only accepts start values up to {{max}} on this page and cannot save the values below. Use matrices of the same size, so that there are no empty places, or make the matrices smaller."
   }
 }

@@ -72,7 +72,9 @@ export interface Matrix extends Common {
   serpentine: boolean;
   /** how many panels, and the way of the data from panel to panel */
   panels: Wiring & { across: number; down: number };
-  /** further outputs if one is not enough for all pixels; the first one is in gpio and clockGpio */
+  /** number of outputs, if one is not enough for all pixels */
+  outputs: number;
+  /** pins from the second output on (the first are in gpio and clockGpio); may hold more than are in use */
   moreOutputs: Pins[];
 }
 export type Item = Strip | Matrix;
@@ -178,6 +180,7 @@ export const newMatrix = (id: number, name: string, points: [Pt, Pt]): Matrix =>
   vertical: false,
   serpentine: true,
   panels: { across: 1, down: 1, first: 0, vertical: false, serpentine: true },
+  outputs: 1,
   moreOutputs: [],
 });
 /** Corner of the drawing at which the data comes in: first panel and first LED (SIM-16) */

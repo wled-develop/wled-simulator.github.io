@@ -138,6 +138,7 @@ function item(v: unknown, index: number): Item {
   if (oneOf(i.kind, ['strip', 'matrix']) === 'strip')
     return { ...common, kind: 'strip', sections: list(i.sections, 1, 500).map(section), perM: integer(i.perM, 1, 2000) } satisfies Strip;
   const [a, b] = list(i.points, 2, 2).map(point);
+  const more = i.moreOutputs === undefined ? [] : list(i.moreOutputs, 0, MAX_OUTPUTS - 1).map(pins);
   return {
     ...common,
     kind: 'matrix',
@@ -149,7 +150,8 @@ function item(v: unknown, index: number): Item {
     serpentine: flag(i.serpentine),
     // files of format 1 know one panel and one output only
     panels: i.panels === undefined ? newMatrix(0, '', [a!, b!]).panels : panels(i.panels),
-    moreOutputs: i.moreOutputs === undefined ? [] : list(i.moreOutputs, 0, MAX_OUTPUTS - 1).map(pins),
+    outputs: i.outputs === undefined ? 1 : integer(i.outputs, 1, more.length + 1),
+    moreOutputs: more,
   } satisfies Matrix;
 }
 

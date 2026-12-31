@@ -7,6 +7,7 @@ import {
   lines,
   MAX_OUTPUTS,
   MAX_PER_OUTPUT,
+  MAX_START,
   maxOutputs,
   openPoints,
   outputs,
@@ -98,6 +99,7 @@ function Values({ items }: { items: Item[] }) {
   const { t } = useTranslation();
   const format = useNumber();
   const field = layout(items);
+  const rows = outputs(items);
   const matrices = items.filter(isMatrix);
   const all = panelRows(items);
   const firstStrip = field.parts.find((p) => isStrip(p.item));
@@ -109,7 +111,12 @@ function Values({ items }: { items: Item[] }) {
           {t('export.gap', { width: field.width, height: field.height, gap: format(field.gap), start: firstStrip.start })}
         </p>
       )}
-      {outputs(items).map((o) => (
+      {field.gap > 0 && rows.some((o) => o.start > MAX_START) && (
+        <p className="alert alert-danger py-2 small" data-testid="start-limit">
+          {t('export.startLimit', { max: MAX_START })}
+        </p>
+      )}
+      {rows.map((o) => (
         <table key={`${o.id}-${o.line}`} className="table table-sm small mb-2" data-testid="output">
           <caption className="caption-top fw-semibold py-1 text-body">{o.name}</caption>
           <tbody>

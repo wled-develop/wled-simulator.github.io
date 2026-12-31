@@ -103,7 +103,7 @@
     "scale": "Ziehen Sie auf der Fläche eine Linie über eine Strecke, deren Länge Sie kennen. Die Enden lassen sich verschieben.",
     "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Eingetippte Maße gelten immer, auch wenn die Zeichnung nicht maßstäblich ist.",
     "effects": "Wählen Sie einen Streifen oder eine Matrix im Bild oder in der Liste, dann den Effekt.",
-    "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
+    "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED, bei mehreren Ausgängen je Ausgang.",
     "shape": "Auf der Fläche ziehen.",
     "snap": "Auf der Fläche ziehen. Beginnen Sie an einem markierten Streifenende, wird es ein weiterer Abschnitt dieses Streifens.",
     "append": "Ziehen Sie den nächsten Abschnitt. Am Ende des Streifens beginnen: direkt verbunden. Mit Abstand beginnen: Kabel dazwischen.",
@@ -263,6 +263,7 @@
     "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1.",
     "gap": "Ihre Matrizen sind unterschiedlich groß. WLED ordnet sie in einem Feld von {{width}} × {{height}} Pixeln an und zählt die {{gap}} leeren Plätze mit. Deshalb beginnt der erste Streifen erst bei {{start}}: Schalten Sie in WLED „Custom bus start indices“ ein und tragen Sie die Werte bei „Start“ ein.",
     "output": "Ausgang {{n}}: {{text}}",
-    "outputs": "Ausgänge für diese Matrix"
+    "outputs": "Ausgänge für diese Matrix",
+    "startLimit": "WLED nimmt auf dieser Seite nur Startwerte bis {{max}} an und lässt sich mit den Werten unten nicht speichern. Verwenden Sie gleich große Matrizen, dann entfallen die leeren Plätze, oder verkleinern Sie die Matrizen."
   }
 }

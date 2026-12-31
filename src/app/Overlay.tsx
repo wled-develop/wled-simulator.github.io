@@ -4,7 +4,7 @@ import { stripEnds } from '../core/edit';
 import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
 import { useApp } from './store';
 import { useNumber } from './useNumber';
-import { panelRows } from '../core/wled';
+import { lines, panelRows } from '../core/wled';
 
 const list = (points: Pt[]) => points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
 const Dot = ({
@@ -57,15 +57,23 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
     </>
   );
 
-  /** way of the data line through the matrix, first LED = dot, last LED = square */
+  /** way of the data line of each output through the matrix, first LED = dot, last LED = square */
   const wiring = (m: Matrix) => {
     const leds = matrixLeds(m);
-    const last = leds.at(-1)!;
+    let at = 0;
+    const parts = lines(m).map(({ length }) => leds.slice(at, (at += length)));
     return (
       <>
-        <polyline points={list(leds)} className="sim-wire" />
-        <rect x={last[0] - 5} y={last[1] - 5} width={10} height={10} className="sim-mark" />
-        {step === 'export' && <Dot at={leds[0]!} r={6 * unit} className="sim-mark" />}
+        {parts.map((own, k) => {
+          const last = own.at(-1)!;
+          return (
+            <g key={k} data-testid="output-line">
+              <polyline points={list(own)} className="sim-wire" />
+              <rect x={last[0] - 5} y={last[1] - 5} width={10} height={10} className="sim-mark" />
+              {(k > 0 || step === 'export') && <Dot at={own[0]!} r={6 * unit} className="sim-mark" />}
+            </g>
+          );
+        })}
         {rows.length > 1 &&
           panelBoxes(m).map(([a, b], k) => (
             <text

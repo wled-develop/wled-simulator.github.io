@@ -18,6 +18,8 @@ import {
 export const MAX_PIXELS = 16384;
 /** WLED_MAX_PANELS (const.h), all matrices together */
 export const MAX_PANELS = 18;
+/** Highest start value the page "LED & Hardware" accepts (settings_leds.htm); it only checks this for own start values */
+export const MAX_START = 8191;
 /** Largest side of WLED's 2D field (setUpMatrix in FX_2Dfcn.cpp) */
 export const MAX_FIELD = 255;
 /** MAX_LEDS_PER_BUS in WLED's const.h */
@@ -139,7 +141,7 @@ export const maxOutputs = (m: Matrix): number => Math.min(MAX_OUTPUTS, pieces(m,
 export function lines(i: Item): (Pins & { length: number })[] {
   const first = { gpio: i.gpio, clockGpio: i.clockGpio };
   if (isStrip(i)) return [{ ...first, length: pixelCount(i) }];
-  const pins = [first, ...i.moreOutputs].slice(0, maxOutputs(i));
+  const pins = [first, ...i.moreOutputs].slice(0, Math.min(i.outputs, maxOutputs(i)));
   const count = pieces(i, pins.length);
   const share = Math.floor(count / pins.length);
   const more = count % pins.length;
@@ -150,10 +152,14 @@ export const withPins = (i: Item, line: number, next: Partial<Pins>): Item =>
   line === 0 || isStrip(i)
     ? { ...i, ...next }
     : { ...i, moreOutputs: i.moreOutputs.map((p, k) => (k === line - 1 ? { ...p, ...next } : p)) };
-/** Changes the number of outputs; pins that are already entered stay */
+/** Changes the number of outputs. Pins stay even with fewer outputs, because typing "12" passes through "1". */
 export const withOutputs = (m: Matrix, count: number): Matrix => ({
   ...m,
-  moreOutputs: Array.from({ length: count - 1 }, (_, k) => m.moreOutputs[k] ?? { gpio: null, clockGpio: null }),
+  outputs: count,
+  moreOutputs: Array.from(
+    { length: Math.max(count - 1, m.moreOutputs.length) },
+    (_, k) => m.moreOutputs[k] ?? { gpio: null, clockGpio: null },
+  ),
 });
 
 export interface OutputRow {

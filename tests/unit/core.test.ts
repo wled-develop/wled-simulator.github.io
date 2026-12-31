@@ -297,6 +297,12 @@ describe('several matrices and panels (SIM-07)', () => {
     expect(lengths(matrix(1, 9, 2), 5)).toEqual([9, 9]); // no more outputs than rows
   });
 
+  it('keeps the pins while another number of outputs is typed', () => {
+    const m = withPins(withOutputs(matrix(1, 64, 64), 3), 2, { gpio: 6 }) as Matrix;
+    expect(outputs([withOutputs(m, 1)])).toHaveLength(1);
+    expect(outputs([withOutputs(withOutputs(m, 1), 12)]).map((o) => o.gpio).slice(0, 4)).toEqual([null, null, 6, null]); // prettier-ignore
+  });
+
   it('checks the pins of all outputs', () => {
     const m = withPins(withPins(withOutputs(matrix(1, 64, 64), 2), 0, { gpio: 4 }), 1, { gpio: 4 });
     expect(openPoints([m])).toMatchObject({ noPin: [], samePin: [m], tooLong: [], outputs: 2 });

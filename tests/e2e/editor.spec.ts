@@ -208,7 +208,9 @@ test('several panels and matrices, on several outputs (SIM-07)', async ({ page }
   await page.getByLabel('Ausgänge für diese Matrix').first().fill('2');
   await page.getByLabel('Ausgang 2: GPIO (Daten-Pin)').fill('5');
   await expect(page.getByTestId('output').nth(1)).toContainText(/Matrix \(2\/2\).*Start256.*Length256.*Data GPIO5/);
+  await expect(page.getByTestId('output-line')).toHaveCount(3);
   await expect(page.getByTestId('gap')).toContainText('40 × 16');
+  await expect(page.getByTestId('start-limit')).toHaveCount(0);
   await expect(page.getByTestId('output').nth(3)).toContainText(/Fernseher.*Start640/);
   await expect(page.getByTestId('panel-total')).toContainText('3');
   await expect(page.getByTestId('matrix-values').first()).toContainText(/Panel 0: Offset X \/ Y16 \/ 0.*Panel 1: Offset X \/ Y0 \/ 0/);
