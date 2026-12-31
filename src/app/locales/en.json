@@ -59,6 +59,8 @@
     "rect": "Rectangle",
     "circle": "Circle",
     "matrix": "Matrix",
+    "scale": "Scale",
+    "scaleHint": "Mark a known distance in the photo so that lengths follow from the drawing",
     "oneMatrix": "Only one matrix is possible at the moment."
   },
   "shape": {
@@ -95,6 +97,7 @@
     "redoHint": "Redo (Ctrl+Y)"
   },
   "hint": {
+    "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
     "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. The entered sizes always count, the drawing is symbolic.",
     "effects": "Choose a strip or the matrix in the picture or in the list, then the effect.",
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
@@ -130,6 +133,23 @@
     "type": "LED type",
     "delete": "Delete",
     "toEffects": "Next: effects"
+  },
+  "type": {
+    "search": "Search type, e.g. 2815 or 24 V",
+    "none": "No type found.",
+    "perM": "LEDs/m"
+  },
+  "scale": {
+    "title": "Scale of the photo",
+    "draw": "Drag a line in the photo along a distance whose length you know, e.g. the width of the TV or the door. Then enter the length here.",
+    "length": "Real length of the distance in m",
+    "works": "New strips now get their length from the drawing. A length you type yourself always takes precedence.",
+    "flat": "This is an approximation: the distance should be on the same wall as the strips and not photographed at an angle.",
+    "all": "Measure existing strips this way too",
+    "remove": "Remove scale",
+    "done": "Done",
+    "one": "Measure length from the photo",
+    "measured": "Length measured from the photo. Typing takes precedence."
   },
   "strip": {
     "density": "LEDs per metre",

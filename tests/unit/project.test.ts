@@ -10,6 +10,7 @@ const saved: SavedProject = {
   photoLevel: -20,
   glow: 60,
   photo: 'data:image/jpeg;base64,/9j/AA==',
+  scale: { points: [[1, 2], [101, 2]], length: 1.5 }, // prettier-ignore
   importNotes: ['order'],
 };
 type Raw = Record<string, unknown>;
@@ -37,6 +38,14 @@ describe('project file (SIM-60)', () => {
     });
   });
 
+  it('reads files from before the scale of the photo (SIM-06)', () => {
+    const read = changed((f) => {
+      delete f.scale;
+      for (const i of f.items) for (const s of (i.sections ?? []) as Raw[]) delete s.measured;
+    });
+    expect(read).toEqual({ project: { ...saved, scale: null } });
+  });
+
   it('takes over known fields only (SIM-54)', () => {
     const read = changed((f) => {
       f.wifi = { psk: 'secret' };
@@ -55,6 +64,7 @@ describe('project file (SIM-60)', () => {
     ['number out of range', (f) => (f.items[1]!.perM = 1e9)],
     ['wrong colour', (f) => (f.items[0]!.colors = ['red', '#000000', '#000000'])],
     ['colour order with a double letter', (f) => (f.items[0]!.colorOrder = 'RGG')],
+    ['scale without length', (f) => (f.scale = { points: [[0, 0], [9, 9]], length: 0 })], // prettier-ignore
     ['two matrices', (f) => f.items.push(f.items[0]!)],
     ['photo from the internet', (f) => (f.photo = 'https://example.com/a.jpg')],
     ['photo that may contain scripts', (f) => (f.photo = 'data:image/svg+xml;base64,AAAA')],

@@ -1,4 +1,5 @@
 import { IMPORT_NOTES, type ImportNote } from './import';
+import { MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
 import {
   LED_TYPES,
   SETTING_KEYS,
@@ -22,6 +23,7 @@ export interface SavedProject extends Project {
   glow: number;
   /** the visitor's own photo as data URL; null = sample room */
   photo: string | null;
+  scale: Scale | null;
   /** what an import from WLED could not take over (SIM-53) */
   importNotes: ImportNote[];
 }
@@ -79,6 +81,7 @@ function section(v: unknown): Section {
     points: list(s.points, count, shape === 'line' ? 10_000 : count).map(point),
     length: number(s.length, 0, FAR),
     reversed: flag(s.reversed),
+    measured: s.measured === undefined ? false : flag(s.measured), // files from before the scale
     start: number(s.start, -1000, 1000),
     width: number(s.width, 0, FAR),
     height: number(s.height, 0, FAR),
@@ -90,6 +93,12 @@ function settings(v: unknown): Settings {
   return Object.fromEntries(
     SETTING_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, typeof s[k] === 'boolean' ? s[k] : integer(s[k], 0, 255)]),
   );
+}
+
+function scale(v: unknown): Scale {
+  const s = object(v);
+  const [a, b] = list(s.points, 2, 2).map(point);
+  return { points: [a!, b!], length: s.length === null ? null : number(s.length, MIN_LENGTH, MAX_LENGTH) };
 }
 
 /** Takes over known fields only, so nothing else from the file gets into the page (SIM-54) */
@@ -128,8 +137,8 @@ function item(v: unknown, index: number): Item {
 }
 
 export function writeProject(p: SavedProject, wled: string): string {
-  const { items, brightness, photoLevel, glow, photo, importNotes } = p;
-  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo, importNotes });
+  const { items, brightness, photoLevel, glow, photo, scale, importNotes } = p;
+  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo, scale, importNotes });
 }
 
 export function readProject(json: string): ReadResult {
@@ -146,6 +155,7 @@ export function readProject(json: string): ReadResult {
         photoLevel: number(p.photoLevel, -100, 100),
         glow: number(p.glow, 0, 100),
         photo: p.photo === null ? null : text(p.photo, PHOTO),
+        scale: p.scale === undefined || p.scale === null ? null : scale(p.scale),
         importNotes: p.importNotes === undefined ? [] : list(p.importNotes, 0, IMPORT_NOTES.length).map((n) => oneOf(n, IMPORT_NOTES)),
       },
     };

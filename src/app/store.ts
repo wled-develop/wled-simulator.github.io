@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { NOTHING, type Selection } from '../core/edit';
 import type { ImportNote } from '../core/import';
+import { followScale, type Scale } from '../core/scale';
 import { inWledOrder, type Item, type Project, type Settings, type Shape } from '../core/model';
 
 export type Step = 'draw' | 'effects' | 'export';
-export type Tool = 'select' | Shape | 'matrix';
+export type Tool = 'select' | Shape | 'matrix' | 'scale';
 export const STEPS: Step[] = ['draw', 'effects', 'export'];
 
 const HISTORY = 50;
@@ -15,6 +16,8 @@ const MERGE_MS = 1000;
 export interface Snapshot extends Project {
   /** own photo as data URL, null = sample room */
   photo: string | null;
+  /** known distance in the photo (SIM-06) */
+  scale: Scale | null;
   /** what the last import from WLED could not take over; belongs to the drawing */
   importNotes: ImportNote[];
   /** only in steps that replaced the view too (opening a file) */
@@ -60,6 +63,7 @@ const snapshot = (s: AppState, next: Partial<Snapshot>): Snapshot => ({
   items: s.items,
   brightness: s.brightness,
   photo: s.photo,
+  scale: s.scale,
   importNotes: s.importNotes,
   ...(next.photoLevel === undefined ? {} : { photoLevel: s.photoLevel, glow: s.glow }),
 });
@@ -78,6 +82,7 @@ export const useApp = create<AppState>()((set, get) => ({
   append: false,
   running: true,
   photo: null,
+  scale: null,
   importNotes: [],
   photoLevel: 35,
   glow: 60,
@@ -87,10 +92,13 @@ export const useApp = create<AppState>()((set, get) => ({
   change: (next, key) => {
     const s = get();
     const now = Date.now();
+    // another photo has another scale
+    const scale = next.scale !== undefined ? next.scale : next.photo === undefined || next.photo === s.photo ? s.scale : null;
     const merge = key !== undefined && key === s.lastKey && (key.startsWith('drag') || now - s.lastAt < MERGE_MS);
     set({
       ...next,
-      ...(next.items ? { items: inWledOrder(next.items) } : {}),
+      scale,
+      items: followScale(next.items ? inWledOrder(next.items) : s.items, scale),
       past: merge ? s.past : [...s.past, snapshot(s, next)].slice(-HISTORY),
       future: [],
       lastKey: key ?? null,

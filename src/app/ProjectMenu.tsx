@@ -92,7 +92,7 @@ export function ProjectMenu() {
   const save = () => download(new Blob([writeProject(useApp.getState(), DEFAULT_VERSION)], { type: 'application/json' }), 'json');
   const anew = (items: Item[]) => {
     begin(); // a photo still being read belongs to the old project
-    replace({ items, photo: null, importNotes: [] });
+    replace({ items, photo: null, scale: null, importNotes: [] });
     setMessage({ key: 'project.replaced' });
   };
   const run = (action: () => void) => {

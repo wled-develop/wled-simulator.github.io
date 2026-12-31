@@ -1,10 +1,10 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { canJoin, flipped, joined, NOTHING, removeSelected, reordered, splitOff, withCorner } from '../../core/edit';
 import { dist, isClosed, path } from '../../core/geometry';
 import {
   defaultDensity,
   isStrip,
-  LED_TYPES,
   ledCount,
   ledType,
   pixelCount,
@@ -16,10 +16,13 @@ import {
   type Section,
   type Strip,
 } from '../../core/model';
+import { isMeasurable, measured, perMetre } from '../../core/scale';
 import { freeName, nextId, useApp, useSelected } from '../store';
 import { useNumber } from '../useNumber';
+import { TypePicker } from '../components/TypePicker';
 import { Field, NumberInput, PartList } from './fields';
 import { MatrixWiring } from './MatrixWiring';
+import { ScalePanel } from './ScalePanel';
 
 const STARTS = ['topLeft', 'top', 'topRight', 'right', 'bottomRight', 'bottom', 'bottomLeft', 'left'];
 
@@ -42,6 +45,12 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
       },
       `${field}-${strip.id}-${index}`,
     );
+  /** a typed size counts, whatever the drawing and the scale of the photo say (SIM-06) */
+  const size = (fn: (q: Section) => void, field: string) =>
+    edit((q) => {
+      q.measured = false;
+      fn(q);
+    }, field);
   return (
     <li>
       <div className={`sim-row ${selection.section === index ? 'bg-primary-subtle' : ''}`}>
@@ -61,7 +70,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
               value={s.width}
               min={0.05}
               max={50}
-              onChange={(v) => edit((q) => setRectSize(q, v, q.height), 'width')}
+              onChange={(v) => size((q) => setRectSize(q, v, q.height), 'width')}
             />
             ×
             <NumberInput
@@ -69,7 +78,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
               value={s.height}
               min={0.05}
               max={50}
-              onChange={(v) => edit((q) => setRectSize(q, q.width, v), 'height')}
+              onChange={(v) => size((q) => setRectSize(q, q.width, v), 'height')}
             />
           </>
         ) : (
@@ -78,7 +87,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
             value={s.length}
             min={0.05}
             max={200}
-            onChange={(v) => edit((q) => (q.length = v), 'length')}
+            onChange={(v) => size((q) => (q.length = v), 'length')}
           />
         )}
         m
@@ -121,7 +130,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
 function StripFields({ strip }: { strip: Strip }) {
   const { t } = useTranslation();
   const format = useNumber();
-  const { items, selection, change, select, setTool, update } = useApp();
+  const { items, selection, scale, change, select, setTool, update } = useApp();
   const others = items.filter((i) => i.id !== strip.id && isStrip(i));
   const type = ledType(strip.type);
   const section = selection.section;
@@ -148,6 +157,16 @@ function StripFields({ strip }: { strip: Strip }) {
           <SectionRow key={k} strip={strip} index={k} />
         ))}
       </ol>
+      {perMetre(scale) !== null &&
+        (isMeasurable(strip, section) ? (
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => update(strip.id, (i) => measured(i, section))}>
+            {t('scale.one')}
+          </button>
+        ) : (
+          <p className="small text-body-secondary mb-0" data-testid="measured">
+            {t('scale.measured')}
+          </p>
+        ))}
       <div className="d-flex flex-wrap gap-1 my-2">
         {SHAPES.map((s) => (
           <button key={s} type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setTool(s, true)}>
@@ -254,6 +273,7 @@ function MatrixFields({ matrix }: { matrix: Matrix }) {
 function Details({ item }: { item: Item }) {
   const { t } = useTranslation();
   const { items, selection, change, select, update, setStep } = useApp();
+  const typeLabel = useId();
   return (
     <>
       <div className="d-flex gap-2 mb-3 align-items-center small">
@@ -282,24 +302,20 @@ function Details({ item }: { item: Item }) {
           onChange={(e) => update(item.id, (i) => ({ ...i, name: e.target.value }), `name-${item.id}`)}
         />
       </Field>
-      <Field label={t('panel.type')}>
-        <select
-          className="form-select form-select-sm"
-          value={item.type}
-          onChange={(e) => {
-            const type = ledType(e.target.value);
+      <div className="mb-2">
+        <span className="sim-label" id={typeLabel}>
+          {t('panel.type')}
+        </span>
+        <TypePicker
+          selected={ledType(item.type)}
+          labelId={typeLabel}
+          onPick={(type) =>
             update(item.id, (i) =>
               isStrip(i) ? { ...i, type: type.id, perM: defaultDensity(type), group: type.group } : { ...i, type: type.id },
-            );
-          }}
-        >
-          {LED_TYPES.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </Field>
+            )
+          }
+        />
+      </div>
       {isStrip(item) ? <StripFields strip={item} /> : <MatrixFields matrix={item} />}
       <div className="d-flex justify-content-between">
         <button
@@ -322,8 +338,9 @@ function Details({ item }: { item: Item }) {
 
 export function DrawPanel() {
   const { t } = useTranslation();
-  const { items, selection, change, select } = useApp();
+  const { items, selection, tool, change, select } = useApp();
   const item = useSelected();
+  if (tool === 'scale') return <ScalePanel />;
   if (!items.length) return <p className="mb-0">{t('panel.empty')}</p>;
   return (
     <>
