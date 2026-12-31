@@ -38,11 +38,11 @@ export function TypePicker({ selected, onPick, labelId }: { selected: LedType; o
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
-    const close = (e: MouseEvent) => {
+    const close = (e: PointerEvent) => {
       if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
   }, [open]);
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export function TypePicker({ selected, onPick, labelId }: { selected: LedType; o
     setOpen(true);
   };
   const choose = (l: LedType) => {
-    onPick(l);
+    if (l !== selected) onPick(l); // choosing the same type again must not reset the visitor's own values
     setOpen(false);
     trigger.current?.focus();
   };
@@ -76,7 +76,13 @@ export function TypePicker({ selected, onPick, labelId }: { selected: LedType; o
   };
 
   return (
-    <div className="wled-tp" ref={root}>
+    <div
+      className="wled-tp"
+      ref={root}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={trigger}
         id={`${id}-btn`}
@@ -114,7 +120,7 @@ export function TypePicker({ selected, onPick, labelId }: { selected: LedType; o
             }}
             onKeyDown={onKey}
           />
-          <div id={`${id}-list`} role="listbox" aria-label={t('panel.type')} className="wled-tp-list">
+          <div id={`${id}-list`} role="listbox" tabIndex={-1} aria-label={t('panel.type')} className="wled-tp-list">
             {groups.map((g) => (
               <div key={g.v} role="group" aria-label={`${g.v} V`}>
                 <div className="wled-tp-group" aria-hidden="true">

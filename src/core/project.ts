@@ -1,5 +1,5 @@
 import { IMPORT_NOTES, type ImportNote } from './import';
-import { MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
+import { followScale, MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
 import {
   LED_TYPES,
   SETTING_KEYS,
@@ -148,14 +148,15 @@ export function readProject(json: string): ReadResult {
     if (integer(p.format, 1, Number.MAX_SAFE_INTEGER) > FORMAT) return { error: 'newer' };
     const items = list(p.items, 0, 500).map(item);
     if (items.filter((i) => i.kind === 'matrix').length > 1) throw new Invalid();
+    const known = p.scale === undefined || p.scale === null ? null : scale(p.scale);
     return {
       project: {
-        items,
+        items: followScale(items, known),
         brightness: integer(p.brightness, 1, 255),
         photoLevel: number(p.photoLevel, -100, 100),
         glow: number(p.glow, 0, 100),
         photo: p.photo === null ? null : text(p.photo, PHOTO),
-        scale: p.scale === undefined || p.scale === null ? null : scale(p.scale),
+        scale: known,
         importNotes: p.importNotes === undefined ? [] : list(p.importNotes, 0, IMPORT_NOTES.length).map((n) => oneOf(n, IMPORT_NOTES)),
       },
     };

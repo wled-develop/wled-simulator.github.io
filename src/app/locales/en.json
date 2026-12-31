@@ -98,7 +98,7 @@
   },
   "hint": {
     "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
-    "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. The entered sizes always count, the drawing is symbolic.",
+    "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. Typed sizes always count, even if the drawing is not to scale.",
     "effects": "Choose a strip or the matrix in the picture or in the list, then the effect.",
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
     "shape": "Drag on the drawing area.",
@@ -145,7 +145,7 @@
     "length": "Real length of the distance in m",
     "works": "New strips now get their length from the drawing. A length you type yourself always takes precedence.",
     "flat": "This is an approximation: the distance should be on the same wall as the strips and not photographed at an angle.",
-    "all": "Measure existing strips this way too",
+    "all": "Measure all strips this way (replaces typed lengths)",
     "remove": "Remove scale",
     "done": "Done",
     "one": "Measure length from the photo",

@@ -58,7 +58,14 @@ test('one end of the distance can be moved; existing strips are measured on requ
   await drag(page, [300, 200], [700, 200]);
   await page.keyboard.type('4');
   await drag(page, [700, 200], [500, 200]);
-  await page.getByRole('button', { name: 'Vorhandene Streifen auch so messen' }).click();
+  // a new line asks for its length again
+  const known = page.getByLabel('Wirkliche Länge der Strecke in m');
+  await known.blur();
+  await drag(page, [300, 420], [500, 420]);
+  await expect(known).toBeFocused();
+  await page.keyboard.type('4');
+  await expect(known).toHaveValue('4');
+  await page.getByRole('button', { name: /Alle Streifen so messen/ }).click();
   await page.getByRole('button', { name: 'Fertig' }).click();
   await page.getByTestId('parts').getByRole('button', { name: 'Fernseher' }).click();
   const measured = await sum.textContent();
@@ -89,6 +96,17 @@ test('LED type: list with drawings, search and keyboard (SIM-20)', async ({ page
   await expect(picker).toBeFocused();
   await expect(picker).toContainText('WS2811 · 24 V');
   await expect(page.getByLabel('LEDs je Pixel')).toHaveValue('6');
+  // the same type again keeps the visitor's own values
+  await page.getByLabel('LEDs je Pixel').fill('3');
+  await picker.click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('LEDs je Pixel')).toHaveValue('3');
+  // leaving with Tab closes the list
+  await picker.click();
+  await page.keyboard.press('Tab');
+  await expect(list).toHaveCount(0);
   await picker.click();
   await page.keyboard.press('Escape');
   await expect(list).toHaveCount(0);

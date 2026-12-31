@@ -37,9 +37,12 @@ const MIN_DRAWN = MIN_LENGTH_DRAWN;
 let drags = 0;
 const same = <T extends Item>(items: Item[], id: number, fn: (i: T) => Item) => items.map((i) => (i.id === id ? fn(i as T) : i));
 
+/** id of the field for the length of the marked distance */
+export const SCALE_LENGTH = 'scale-length';
+
 /** Marks a known distance in the photo, or moves one end of the marked one (SIM-06) */
 function scaling(from: Pt, unit: number): Gesture {
-  const { scale, change, cancel } = useApp.getState();
+  const { scale, photo, change, cancel } = useApp.getState();
   const key = `drag${++drags}`;
   const near = scale ? scale.points.map((p) => dist(p, from)) : [];
   const end = near.indexOf(Math.min(...near));
@@ -49,6 +52,7 @@ function scaling(from: Pt, unit: number): Gesture {
   let dragged = false;
   return {
     move: (p) => {
+      if (useApp.getState().photo !== photo) return; // a new photo arrived during the drag
       if (!dragged && dist(p, from) < 4 * unit) return;
       dragged = true;
       drawn = dist(fixed, p);
@@ -56,7 +60,13 @@ function scaling(from: Pt, unit: number): Gesture {
       change({ scale: { points: grabbed && end === 0 ? [p, fixed] : [fixed, p], length: scale?.length ?? null } }, key);
     },
     end: () => {
-      if (dragged && drawn < MIN_DRAWN) cancel(key);
+      if (!dragged) return;
+      if (drawn < MIN_DRAWN) return cancel(key);
+      // the length comes next, without another click
+      if (grabbed && scale!.length !== null) return;
+      const field = document.getElementById(SCALE_LENGTH) as HTMLInputElement | null;
+      field?.focus();
+      field?.select();
     },
   };
 }

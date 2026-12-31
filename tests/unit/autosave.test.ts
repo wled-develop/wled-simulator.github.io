@@ -75,9 +75,10 @@ it('saves the drawing even if the photo does not fit', () => {
     real.call(this, key, value);
   });
   useApp.getState().change({ brightness: 95, photo: PHOTO });
+  useApp.getState().change({ scale: { points: [[0, 0], [100, 0]], length: 1 } }); // prettier-ignore
   vi.runAllTimers();
   expect(useApp.getState().unsaved).toBe(true);
-  expect(loadSaved()).toMatchObject({ brightness: 95, photo: null });
+  expect(loadSaved()).toMatchObject({ brightness: 95, photo: null, scale: null });
 });
 
 it('writes its own photo again after another tab replaced it', () => {

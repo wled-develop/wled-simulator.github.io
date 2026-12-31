@@ -47,9 +47,13 @@ export function startAutosave(): () => void {
     timer = undefined;
     const s = useApp.getState();
     // apart from each other: a photo that is too big must not keep the drawing from being saved
-    const drawing = store(PROJECT, writeProject({ ...s, photo: null }, DEFAULT_VERSION));
+    const write = (scale: typeof s.scale) => store(PROJECT, writeProject({ ...s, scale, photo: null }, DEFAULT_VERSION));
+    let drawing = write(s.scale);
     const picture = s.photo === photo || store(PHOTO, s.photo);
-    if (!picture) store(PHOTO, null); // never an old photo with a new drawing
+    if (!picture) {
+      store(PHOTO, null); // never an old photo with a new drawing
+      drawing = write(null); // nor the scale of a photo that will be gone
+    }
     photo = picture ? s.photo : undefined;
     const unsaved = !drawing || !picture;
     if (s.unsaved !== unsaved) useApp.setState({ unsaved });

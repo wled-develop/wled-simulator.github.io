@@ -98,6 +98,9 @@ describe('scale of the photo (SIM-06)', () => {
     app().change({ scale: scale(1) });
     app().change({ photo: 'data:new' });
     expect(app().scale).toBeNull();
+    app().undo();
+    expect(app().scale?.length).toBe(1);
+    app().redo();
     app().change({ scale: scale(5) });
     expect(lengths()).toEqual([3]);
   });

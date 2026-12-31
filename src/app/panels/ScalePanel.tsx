@@ -1,23 +1,13 @@
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isMeasurable, MAX_LENGTH, measured, MIN_LENGTH, perMetre } from '../../core/scale';
+import { SCALE_LENGTH } from '../gestures';
 import { useApp } from '../store';
 import { Field, NumberInput } from './fields';
 
 /** Mark a known distance in the photo and enter its length (SIM-06) */
 export function ScalePanel() {
   const { t } = useTranslation();
-  const { items, scale, lastKey, change, setTool } = useApp();
-  const field = useRef<HTMLDivElement>(null);
-  const missing = scale !== null && scale.length === null;
-
-  // the line is drawn: the length comes next, without another click
-  useEffect(() => {
-    if (!missing) return;
-    const focus = () => field.current?.querySelector('input')?.focus();
-    addEventListener('pointerup', focus, { once: true });
-    return () => removeEventListener('pointerup', focus);
-  }, [missing, lastKey]);
+  const { items, scale, change, setTool } = useApp();
 
   return (
     <>
@@ -25,16 +15,15 @@ export function ScalePanel() {
       {scale === null ? (
         <p>{t('scale.draw')}</p>
       ) : (
-        <div ref={field}>
-          <Field label={t('scale.length')}>
-            <NumberInput
-              value={scale.length}
-              min={MIN_LENGTH}
-              max={MAX_LENGTH}
-              onChange={(length) => change({ scale: { ...scale, length } }, 'scale-length')}
-            />
-          </Field>
-        </div>
+        <Field label={t('scale.length')}>
+          <NumberInput
+            id={SCALE_LENGTH}
+            value={scale.length}
+            min={MIN_LENGTH}
+            max={MAX_LENGTH}
+            onChange={(length) => change({ scale: { ...scale, length } }, 'scale-length')}
+          />
+        </Field>
       )}
       {perMetre(scale) !== null && <p className="small mb-2">{t('scale.works')}</p>}
       <p className="small text-body-secondary">{t('scale.flat')}</p>

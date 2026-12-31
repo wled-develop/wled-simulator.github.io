@@ -98,7 +98,7 @@
   },
   "hint": {
     "scale": "Ziehen Sie auf der Fläche eine Linie über eine Strecke, deren Länge Sie kennen. Die Enden lassen sich verschieben.",
-    "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Die eingegebenen Maße gelten immer, die Zeichnung ist symbolisch.",
+    "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Eingetippte Maße gelten immer, auch wenn die Zeichnung nicht maßstäblich ist.",
     "effects": "Wählen Sie einen Streifen oder die Matrix im Bild oder in der Liste, dann den Effekt.",
     "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
     "shape": "Auf der Fläche ziehen.",
@@ -145,7 +145,7 @@
     "length": "Wirkliche Länge der Strecke in m",
     "works": "Neue Streifen erhalten ihre Länge jetzt aus der Zeichnung. Eine Länge, die Sie selbst eintippen, geht immer vor.",
     "flat": "Das ist eine Näherung: Die Strecke sollte an derselben Wand liegen wie die Streifen und nicht schräg fotografiert sein.",
-    "all": "Vorhandene Streifen auch so messen",
+    "all": "Alle Streifen so messen (ersetzt eingetippte Längen)",
     "remove": "Maßstab entfernen",
     "done": "Fertig",
     "one": "Länge aus dem Foto messen",
