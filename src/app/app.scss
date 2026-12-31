@@ -298,3 +298,20 @@
     --bs-btn-border-color: #ff8f99;
   }
 }
+
+// ---- project menu
+.sim-menu {
+  position: relative;
+  .dropdown-menu {
+    right: 0;
+    width: max-content;
+    max-width: min(20rem, 90vw);
+  }
+  .dropdown-item {
+    white-space: normal;
+    min-height: 40px;
+  }
+}
+.sim-menu-note {
+  padding: 0.5rem 1rem 0.25rem;
+}

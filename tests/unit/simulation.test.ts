@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { matrixLeds } from '../../src/core/geometry';
 import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
 import { sampleItems } from '../../src/core/sample';
-import { FRAME_MS, Simulation } from '../../src/engine/simulation';
+import { FRAME_MS, MAX_PARTS, Simulation } from '../../src/engine/simulation';
 import { screenColor } from '../../src/render/light';
 
 const sample = (): Project => ({ items: sampleItems({ matrix: 'M', tv: 'T', ceiling: 'C', sideboard: 'S' }), brightness: 200 });
@@ -15,6 +15,16 @@ describe('simulation', () => {
     expect(s.sync(sample(), true)).toBe(true);
     expect(s.pixels()).toHaveLength(736);
     expect(lit(s)).toBeGreaterThan(300);
+  });
+
+  it('runs as many parts as it accepts, even with very long names, and refuses more', async () => {
+    const s = await Simulation.load();
+    const strip = sample().items[1]!;
+    const items = Array.from({ length: MAX_PARTS + 1 }, (_, i) => ({ ...strip, id: i + 1, name: 'ü'.repeat(500) }));
+    expect(s.sync({ items: items.slice(1), brightness: 200 }, true)).toBe(true);
+    expect(s.pixels()).toHaveLength(MAX_PARTS * 204);
+    expect(lit(s)).toBeGreaterThan(MAX_PARTS * 200);
+    expect(s.sync({ items, brightness: 200 }, true)).toBe(false);
   });
 
   it('refuses an empty drawing and more pixels than WLED can handle', async () => {

@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { newMatrix, newSection, newStrip } from '../../src/core/model';
+import { FORMAT, readProject, writeProject, type SavedProject } from '../../src/core/project';
+import { sampleItems } from '../../src/core/sample';
+
+const items = sampleItems({ matrix: 'M', tv: 'TV', ceiling: 'Decke ü', sideboard: 'S' });
+const saved: SavedProject = { items, brightness: 200, photoLevel: -20, glow: 60, photo: 'data:image/jpeg;base64,/9j/AA==' };
+type Raw = Record<string, unknown>;
+/** the file with one change */
+const changed = (change: (file: Raw & { items: Raw[] }) => void) => {
+  const file = JSON.parse(writeProject(saved, '16.1.0')) as Raw & { items: Raw[] };
+  change(file);
+  return readProject(JSON.stringify(file));
+};
+
+describe('project file (SIM-60)', () => {
+  it('gives back exactly what was saved, and names format and WLED version', () => {
+    const json = writeProject(saved, '16.1.0');
+    expect(JSON.parse(json)).toMatchObject({ app: 'wled-simulator', format: FORMAT, wled: '16.1.0' });
+    expect(readProject(json)).toEqual({ project: saved });
+  });
+
+  it('keeps every kind of shape and setting', () => {
+    const all = [
+      { ...newMatrix(1, 'm', [[1, 2], [30, 40]]), firstLed: 3, vertical: true, gpio: 48, settings: { sx: 0, o1: true, m12: 1 } }, // prettier-ignore
+      newStrip(2, '', [newSection('line', [[0, 0], [5.5, 5], [9, 9]]), newSection('circle', [[0, 0], [9, 9]]), newSection('arc', [[0, 0], [5, 5], [9, 0]])]), // prettier-ignore
+    ];
+    expect(readProject(writeProject({ ...saved, items: all, photo: null }, '16.1.0'))).toEqual({
+      project: { ...saved, items: all, photo: null },
+    });
+  });
+
+  it('takes over known fields only (SIM-54)', () => {
+    const read = changed((f) => {
+      f.wifi = { psk: 'secret' };
+      f.items[0]!.mqtt = 'secret';
+      (f.items[0]!.settings as Raw).key = 5;
+    });
+    expect(read).toEqual({ project: saved });
+  });
+
+  it.each<[string, (file: Raw & { items: Raw[] }) => void]>([
+    ['another program', (f) => (f.app = 'other')],
+    ['unknown LED type', (f) => (f.items[0]!.type = 'x')],
+    ['missing points', (f) => (f.items[0]!.points = [])],
+    ['no sections', (f) => (f.items[1]!.sections = [])],
+    ['text instead of a number', (f) => (f.brightness = '200')],
+    ['number out of range', (f) => (f.items[1]!.perM = 1e9)],
+    ['wrong colour', (f) => (f.items[0]!.colors = ['red', '#000000', '#000000'])],
+    ['colour order with a double letter', (f) => (f.items[0]!.colorOrder = 'RGG')],
+    ['two matrices', (f) => f.items.push(f.items[0]!)],
+    ['photo from the internet', (f) => (f.photo = 'https://example.com/a.jpg')],
+    ['photo that may contain scripts', (f) => (f.photo = 'data:image/svg+xml;base64,AAAA')],
+  ])('refuses: %s', (_, change) => expect(changed(change)).toEqual({ error: 'invalid' }));
+
+  it('refuses broken text and names files of a newer format', () => {
+    for (const text of ['', '{', '[]', 'null', '5']) expect(readProject(text)).toEqual({ error: 'invalid' });
+    expect(changed((f) => (f.format = FORMAT + 1))).toEqual({ error: 'newer' });
+  });
+});

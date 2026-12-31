@@ -39,6 +39,19 @@ describe('undo and redo (SIM-09, SIM-12)', () => {
     expect(names()).toEqual(['s1']);
   });
 
+  it('brings back the view only if the step replaced it', () => {
+    useApp.setState({ photoLevel: 10, glow: 20 });
+    app().change({ items: [], photoLevel: 1, glow: 2 });
+    app().undo();
+    expect(app()).toMatchObject({ photoLevel: 10, glow: 20 });
+    app().redo();
+    expect(app()).toMatchObject({ photoLevel: 1, glow: 2 });
+    app().change({ brightness: 7 });
+    useApp.setState({ glow: 33 });
+    app().undo();
+    expect(app().glow).toBe(33);
+  });
+
   it('takes back an unfinished drag without a trace', () => {
     app().change({ items: [...app().items, strip(2)] }, 'drag7');
     app().cancel('drag7');

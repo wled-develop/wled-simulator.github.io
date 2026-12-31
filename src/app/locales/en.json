@@ -11,13 +11,32 @@
     "error": "The WLED effects could not be loaded. Please reload the page.",
     "ready_one": "{{n}} pixel · WLED {{version}}",
     "ready_other": "{{n}} pixels · WLED {{version}}",
-    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller."
+    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller.",
+    "tooManyParts": "The simulator can show at most {{max}} parts (strips and matrix). Please delete or join strips."
   },
   "step": {
     "title": "Steps",
     "draw": "Draw",
     "effects": "Effects",
     "export": "Use in WLED"
+  },
+  "project": {
+    "title": "Project",
+    "save": "Save as file",
+    "open": "Open file …",
+    "picture": "Save view as picture",
+    "removePhoto": "Remove own photo",
+    "empty": "Start empty",
+    "sample": "Load the example",
+    "note": "Your project is saved automatically in this browser and is not uploaded.",
+    "notePhoto": "Your project is saved automatically in this browser and is not uploaded. The project file also contains your photo.",
+    "opened": "Project opened. Use “Undo” to return to the previous one.",
+    "replaced": "Use “Undo” to return to the previous project.",
+    "invalid": "This file is not a readable simulator project. Your current project is unchanged.",
+    "newer": "This file comes from a newer version of the simulator. Please reload the page and try again.",
+    "pictureFailed": "The picture could not be created.",
+    "unsaved": "The browser cannot save the project automatically. Please save it as a file via “Project”.",
+    "unreadable": "Your last saved project could not be read, so you see the example."
   },
   "tool": {
     "title": "Drawing tools",
@@ -43,7 +62,8 @@
     "photoLevel": "Photo: left pale, middle normal, right dark",
     "pale": "Photo pale",
     "dark": "dark",
-    "glow": "Glow"
+    "glow": "Glow",
+    "photoFailed": "The browser cannot open this picture. Please choose a JPG or PNG picture."
   },
   "play": {
     "pause": "Pause",

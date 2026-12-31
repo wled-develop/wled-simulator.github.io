@@ -11,13 +11,32 @@
     "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "ready_one": "{{n}} Pixel · WLED {{version}}",
     "ready_other": "{{n}} Pixel · WLED {{version}}",
-    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix."
+    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix.",
+    "tooManyParts": "Der Simulator kann höchstens {{max}} Teile (Streifen und Matrix) anzeigen. Bitte löschen oder verbinden Sie Streifen."
   },
   "step": {
     "title": "Schritte",
     "draw": "Zeichnen",
     "effects": "Effekte",
     "export": "In WLED übernehmen"
+  },
+  "project": {
+    "title": "Projekt",
+    "save": "Als Datei speichern",
+    "open": "Datei öffnen …",
+    "picture": "Ansicht als Bild speichern",
+    "removePhoto": "Eigenes Foto entfernen",
+    "empty": "Leer neu beginnen",
+    "sample": "Beispiel laden",
+    "note": "Ihr Projekt wird automatisch in diesem Browser gespeichert und nicht hochgeladen.",
+    "notePhoto": "Ihr Projekt wird automatisch in diesem Browser gespeichert und nicht hochgeladen. Die Projektdatei enthält auch Ihr Foto.",
+    "opened": "Projekt geöffnet. Mit „Rückgängig“ kommen Sie zum vorherigen zurück.",
+    "replaced": "Mit „Rückgängig“ kommen Sie zum vorherigen Projekt zurück.",
+    "invalid": "Diese Datei ist kein lesbares Projekt des Simulators. Ihr aktuelles Projekt ist unverändert.",
+    "newer": "Diese Datei stammt aus einer neueren Fassung des Simulators. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "pictureFailed": "Das Bild konnte nicht erstellt werden.",
+    "unsaved": "Der Browser kann das Projekt nicht automatisch speichern. Bitte sichern Sie es über „Projekt“ als Datei.",
+    "unreadable": "Ihr zuletzt gespeichertes Projekt konnte nicht gelesen werden. Deshalb sehen Sie das Beispiel."
   },
   "tool": {
     "title": "Zeichenwerkzeuge",
@@ -43,7 +62,8 @@
     "photoLevel": "Foto: links blass, Mitte normal, rechts dunkel",
     "pale": "Foto blass",
     "dark": "dunkel",
-    "glow": "Lichtschein"
+    "glow": "Lichtschein",
+    "photoFailed": "Dieses Bild kann der Browser nicht öffnen. Bitte wählen Sie ein JPG- oder PNG-Bild."
   },
   "play": {
     "pause": "Pause",

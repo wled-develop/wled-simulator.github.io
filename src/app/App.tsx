@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matrixOf, totalPixels } from '../core/wled';
-import { MAX_PIXELS } from '../engine/simulation';
+import { MAX_PARTS, MAX_PIXELS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { AppFooter, AppHeader, pick, RainbowTitle, type Lang } from '../shared';
 import { ToolIcon } from './icons';
 import { DrawPanel } from './panels/DrawPanel';
 import { EffectPanel } from './panels/EffectPanel';
 import { ExportPanel } from './panels/ExportPanel';
+import { begin, readPhoto } from './picture';
+import { ProjectMenu } from './ProjectMenu';
 import { site, titleColors } from './site';
 import { Stage } from './Stage';
 import { STEPS, useApp, type Tool } from './store';
@@ -41,6 +44,7 @@ function Steps() {
 function Tools() {
   const { t } = useTranslation();
   const { items, tool, setTool } = useApp();
+  const [failed, setFailed] = useState(false);
   const hasMatrix = items.some((i) => i.kind === 'matrix');
   return (
     <div className="d-flex flex-wrap gap-1 mb-2" role="group" aria-label={t('tool.title')}>
@@ -67,13 +71,25 @@ function Tools() {
           className="visually-hidden"
           onChange={(e) => {
             const file = e.target.files?.[0];
+            e.target.value = ''; // the same photo can be chosen again
             if (!file) return;
-            const old = useApp.getState().photo;
-            if (old) URL.revokeObjectURL(old);
-            useApp.setState({ photo: URL.createObjectURL(file) });
+            const current = begin();
+            readPhoto(file).then(
+              (photo) => {
+                if (!current()) return;
+                setFailed(false);
+                useApp.getState().change({ photo });
+              },
+              () => setFailed(true),
+            );
           }}
         />
       </label>
+      {failed && (
+        <p className="w-100 small text-danger-emphasis mb-0" role="alert">
+          {t('stage.photoFailed')}
+        </p>
+      )}
     </div>
   );
 }
@@ -128,6 +144,7 @@ function Playback({ state }: { state: EngineState }) {
         </span>
       </div>
       {pixels > MAX_PIXELS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooMany', { max: format(MAX_PIXELS) })}</p>}
+      {items.length > MAX_PARTS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooManyParts', { max: MAX_PARTS })}</p>}
       <p className="small text-body-secondary mt-2 mb-0 sim-hint">{t(hint)}</p>
     </>
   );
@@ -143,7 +160,10 @@ export function App() {
       <main id="main" className="container">
         <RainbowTitle text={pick(site.title, i18n.language as Lang)} colors={titleColors} />
         <p className="text-body-secondary mb-2">{t('app.subtitle')}</p>
-        <Steps />
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <Steps />
+          <ProjectMenu />
+        </div>
         <div className="sim-grid mt-2">
           <section aria-label={t('stage.label')}>
             {step === 'draw' && <Tools />}
