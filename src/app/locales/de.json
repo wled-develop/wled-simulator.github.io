@@ -11,7 +11,8 @@
     "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "ready_one": "{{n}} Pixel · WLED {{version}}",
     "ready_other": "{{n}} Pixel · WLED {{version}}",
-    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix."
+    "tooMany": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix.",
+    "tooManyParts": "Der Simulator kann höchstens {{max}} Teile (Streifen und Matrix) anzeigen. Bitte löschen oder verbinden Sie Streifen."
   },
   "step": {
     "title": "Schritte",
@@ -34,7 +35,8 @@
     "invalid": "Diese Datei ist kein lesbares Projekt des Simulators. Ihr aktuelles Projekt ist unverändert.",
     "newer": "Diese Datei stammt aus einer neueren Fassung des Simulators. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
     "pictureFailed": "Das Bild konnte nicht erstellt werden.",
-    "unsaved": "Der Browser kann das Projekt nicht automatisch speichern. Bitte sichern Sie es über „Projekt“ als Datei."
+    "unsaved": "Der Browser kann das Projekt nicht automatisch speichern. Bitte sichern Sie es über „Projekt“ als Datei.",
+    "unreadable": "Ihr zuletzt gespeichertes Projekt konnte nicht gelesen werden. Deshalb sehen Sie das Beispiel."
   },
   "tool": {
     "title": "Zeichenwerkzeuge",

@@ -1,6 +1,5 @@
 import {
   LED_TYPES,
-  ledCount,
   SETTING_KEYS,
   SHAPES,
   type Item,
@@ -25,10 +24,11 @@ export interface SavedProject extends Project {
 }
 export type ReadResult = { project: SavedProject } | { error: 'invalid' | 'newer' };
 
-/** Far beyond anything that can be simulated; only protects the browser from broken files */
-const MAX_LEDS = 1_000_000;
+/** Far beyond what can be drawn on the page, so that every state of the page can be read again */
 const FAR = 100_000;
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+
+export const isPhoto = (v: string): boolean => PHOTO.test(v);
 
 class Invalid extends Error {}
 type Raw = Record<string, unknown>;
@@ -73,7 +73,7 @@ function section(v: unknown): Section {
   const count = shape === 'arc' ? 3 : 2;
   return {
     shape,
-    points: list(s.points, count, shape === 'line' ? 500 : count).map(point),
+    points: list(s.points, count, shape === 'line' ? 10_000 : count).map(point),
     length: number(s.length, 0, FAR),
     reversed: flag(s.reversed),
     start: number(s.start, -1000, 1000),
@@ -136,7 +136,6 @@ export function readProject(json: string): ReadResult {
     if (integer(p.format, 1, Number.MAX_SAFE_INTEGER) > FORMAT) return { error: 'newer' };
     const items = list(p.items, 0, 500).map(item);
     if (items.filter((i) => i.kind === 'matrix').length > 1) throw new Invalid();
-    if (items.reduce((sum, i) => sum + ledCount(i), 0) > MAX_LEDS) throw new Invalid();
     return {
       project: {
         items,

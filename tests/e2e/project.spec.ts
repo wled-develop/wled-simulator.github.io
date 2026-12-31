@@ -55,6 +55,7 @@ test('saves a project file and opens it again, with the photo made smaller (SIM-
     return img.naturalWidth;
   }, photo);
   expect(width).toBe(1600);
+  expect(photo).toMatch(/^data:image\/jpeg/);
   await choose(page, 'Leer neu beginnen');
   await page.getByTestId('project-file').setInputFiles(path);
   await expect(message(page)).toContainText('Projekt geöffnet');
@@ -82,8 +83,18 @@ test('saves the view with photo and light as a picture (SIM-64)', async ({ page 
       const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
       const to = c.getContext('2d')!;
       to.drawImage(img, 0, 0);
-      return { size: [img.width, img.height], corner: [...to.getImageData(5, 5, 1, 1).data] };
+      return {
+        size: [img.width, img.height],
+        corner: [...to.getImageData(5, 5, 1, 1).data],
+        tv: [...to.getImageData(640, 250, 1, 1).data],
+      };
     }, png);
+    // the light is part of the picture: same colour as on the page, at the TV strip
+    const light = await page
+      .getByTestId('light')
+      .evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(640, 250, 1, 1).data]);
+    expect(light[3]).toBeGreaterThan(200);
+    for (const i of [0, 1, 2]) expect(Math.abs(result.tv[i]! - light[i]!)).toBeLessThan(60);
     expect(result.size).toEqual([1280, 800]);
     expect(result.corner[3]).toBe(255); // the photo fills the whole picture
     if (own) expect(result.corner[0]! - result.corner[1]!).toBeGreaterThan(100);
@@ -104,4 +115,19 @@ test('the open menu is accessible, fits on the screen and closes with Esc', asyn
   await page.keyboard.press('Escape');
   await expect(list).toBeHidden();
   await expect(summary).toBeFocused();
+});
+
+test('a file with too many parts does not lock the page, not even after a reload', async ({ page }) => {
+  const [file] = await Promise.all([page.waitForEvent('download'), choose(page, 'Als Datei speichern')]);
+  const project = JSON.parse(readFileSync(await file.path(), 'utf8')) as { items: object[] };
+  project.items = Array.from({ length: 300 }, () => project.items[1]!);
+  await page
+    .getByTestId('project-file')
+    .setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
+  await expect(page.getByText('höchstens 64 Teile')).toBeVisible();
+  await page.waitForFunction(() => localStorage.getItem('wled-simulator-project') !== null);
+  await page.reload();
+  await expect(parts(page)).toHaveCount(300);
+  await choose(page, 'Beispiel laden');
+  await expect(pixels(page)).toContainText('736');
 });

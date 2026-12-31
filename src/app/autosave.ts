@@ -1,44 +1,58 @@
-import { readProject, writeProject, type SavedProject } from '../core/project';
+import { isPhoto, readProject, writeProject, type SavedProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { useApp } from './store';
 
 const PROJECT = 'wled-simulator-project';
 /** apart from the project, so that not every small change writes the whole photo again */
 const PHOTO = 'wled-simulator-photo';
+const UNREADABLE = 'wled-simulator-project-unreadable';
 const WAIT_MS = 500;
 
+function store(key: string, value: string | null): boolean {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The project of the last visit, null if there is none */
-export function loadSaved(): SavedProject | null {
+export function loadSaved(): SavedProject | 'unreadable' | null {
   try {
     const json = localStorage.getItem(PROJECT);
     if (!json) return null;
-    const read = readProject(JSON.stringify({ ...(JSON.parse(json) as object), photo: localStorage.getItem(PHOTO) }));
-    return 'project' in read ? read.project : null;
+    const read = readProject(json);
+    if ('project' in read) {
+      const photo = localStorage.getItem(PHOTO);
+      return { ...read.project, photo: photo !== null && isPhoto(photo) ? photo : null };
+    }
+    // kept, because the next change replaces the saved project
+    localStorage.setItem(UNREADABLE, json);
+    return 'unreadable';
   } catch {
-    return null; // storage blocked or damaged
+    return null; // storage blocked
   }
 }
 
 /** Saves after every change (SIM-60). The untouched example is not saved. Returns a function that ends it. */
 export function startAutosave(): () => void {
   const begin = useApp.getState();
-  let photo = begin.photo;
+  /** as stored; undefined = unknown, write it again */
+  let photo: string | null | undefined = begin.photo;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const save = () => {
     clearTimeout(timer);
     timer = undefined;
     const s = useApp.getState();
-    try {
-      if (s.photo !== photo) {
-        if (s.photo) localStorage.setItem(PHOTO, s.photo);
-        else localStorage.removeItem(PHOTO);
-        photo = s.photo;
-      }
-      localStorage.setItem(PROJECT, writeProject({ ...s, photo: null }, DEFAULT_VERSION));
-      if (s.unsaved) useApp.setState({ unsaved: false });
-    } catch {
-      if (!s.unsaved) useApp.setState({ unsaved: true });
-    }
+    // apart from each other: a photo that is too big must not keep the drawing from being saved
+    const drawing = store(PROJECT, writeProject({ ...s, photo: null }, DEFAULT_VERSION));
+    const picture = s.photo === photo || store(PHOTO, s.photo);
+    if (!picture) store(PHOTO, null); // never an old photo with a new drawing
+    photo = picture ? s.photo : undefined;
+    const unsaved = !drawing || !picture;
+    if (s.unsaved !== unsaved) useApp.setState({ unsaved });
   };
   const stop = useApp.subscribe((s, before) => {
     const view = s.photoLevel !== before.photoLevel || s.glow !== before.glow;
@@ -51,10 +65,16 @@ export function startAutosave(): () => void {
   const leave = () => {
     if (timer !== undefined) save();
   };
+  // another tab replaced the photo: write the own one again together with the own drawing
+  const other = (e: StorageEvent) => {
+    if (e.key === PHOTO) photo = e.newValue;
+  };
   addEventListener('pagehide', leave);
+  addEventListener('storage', other);
   return () => {
     clearTimeout(timer);
     removeEventListener('pagehide', leave);
+    removeEventListener('storage', other);
     stop();
   };
 }

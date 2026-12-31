@@ -55,7 +55,38 @@ it('says so when the browser cannot save, until it works again', () => {
   expect(useApp.getState().unsaved).toBe(false);
 });
 
-it('ignores damaged data', () => {
+it('reports a damaged project and keeps it', () => {
   localStorage.setItem('wled-simulator-project', '{"app":');
-  expect(loadSaved()).toBeNull();
+  expect(loadSaved()).toBe('unreadable');
+  expect(localStorage.getItem('wled-simulator-project-unreadable')).toBe('{"app":');
+});
+
+it('loads the drawing without a damaged photo', () => {
+  useApp.getState().change({ brightness: 94 });
+  vi.runAllTimers();
+  localStorage.setItem('wled-simulator-photo', 'https://example.com/a.jpg');
+  expect(loadSaved()).toMatchObject({ brightness: 94, photo: null });
+});
+
+it('saves the drawing even if the photo does not fit', () => {
+  const real = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem')!.value as Storage['setItem'];
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (key.endsWith('photo')) throw new DOMException('full', 'QuotaExceededError');
+    real.call(this, key, value);
+  });
+  useApp.getState().change({ brightness: 95, photo: PHOTO });
+  vi.runAllTimers();
+  expect(useApp.getState().unsaved).toBe(true);
+  expect(loadSaved()).toMatchObject({ brightness: 95, photo: null });
+});
+
+it('writes its own photo again after another tab replaced it', () => {
+  useApp.getState().change({ photo: PHOTO });
+  vi.runAllTimers();
+  const theirs = 'data:image/jpeg;base64,BBBB';
+  localStorage.setItem('wled-simulator-photo', theirs);
+  dispatchEvent(new StorageEvent('storage', { key: 'wled-simulator-photo', newValue: theirs }));
+  useApp.getState().change({ brightness: 96 });
+  vi.runAllTimers();
+  expect(loadSaved()).toMatchObject({ brightness: 96, photo: PHOTO });
 });

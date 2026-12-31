@@ -14,6 +14,9 @@ const MERGE_MS = 1000;
 export interface Snapshot extends Project {
   /** own photo as data URL, null = sample room */
   photo: string | null;
+  /** only in steps that replaced the view too (opening a file) */
+  photoLevel?: number;
+  glow?: number;
 }
 
 interface AppState extends Snapshot {
@@ -33,6 +36,8 @@ interface AppState extends Snapshot {
   glow: number;
   /** the browser could not store the last change */
   unsaved: boolean;
+  /** the project of the last visit could not be read */
+  unreadable: boolean;
 
   change: (next: Partial<Snapshot>, key?: string) => void;
   /** takes back the running drag without a trace */
@@ -47,7 +52,13 @@ interface AppState extends Snapshot {
   fillSettings: (defaults: (effect: number, current: Settings) => Settings) => void;
 }
 
-const snapshot = ({ items, brightness, photo }: Snapshot): Snapshot => ({ items, brightness, photo });
+/** The present state, to come back to it from "next" */
+const snapshot = (s: AppState, next: Partial<Snapshot>): Snapshot => ({
+  items: s.items,
+  brightness: s.brightness,
+  photo: s.photo,
+  ...(next.photoLevel === undefined ? {} : { photoLevel: s.photoLevel, glow: s.glow }),
+});
 const existing = (s: Selection, items: Item[]): Selection => ({ ids: s.ids.filter((id) => items.some((i) => i.id === id)), section: null });
 
 export const useApp = create<AppState>()((set, get) => ({
@@ -66,6 +77,7 @@ export const useApp = create<AppState>()((set, get) => ({
   photoLevel: 35,
   glow: 60,
   unsaved: false,
+  unreadable: false,
 
   change: (next, key) => {
     const s = get();
@@ -74,7 +86,7 @@ export const useApp = create<AppState>()((set, get) => ({
     set({
       ...next,
       ...(next.items ? { items: inWledOrder(next.items) } : {}),
-      past: merge ? s.past : [...s.past, snapshot(s)].slice(-HISTORY),
+      past: merge ? s.past : [...s.past, snapshot(s, next)].slice(-HISTORY),
       future: [],
       lastKey: key ?? null,
       lastAt: now,
@@ -92,7 +104,7 @@ export const useApp = create<AppState>()((set, get) => ({
     set({
       ...last,
       past: s.past.slice(0, -1),
-      future: [snapshot(s), ...s.future],
+      future: [snapshot(s, last), ...s.future],
       lastKey: null,
       selection: existing(s.selection, last.items),
     });
@@ -101,7 +113,7 @@ export const useApp = create<AppState>()((set, get) => ({
     const s = get();
     const [next, ...future] = s.future;
     if (!next) return;
-    set({ ...next, past: [...s.past, snapshot(s)], future, lastKey: null, selection: existing(s.selection, next.items) });
+    set({ ...next, past: [...s.past, snapshot(s, next)], future, lastKey: null, selection: existing(s.selection, next.items) });
   },
   select: (selection) => set({ selection }),
   setStep: (step) =>

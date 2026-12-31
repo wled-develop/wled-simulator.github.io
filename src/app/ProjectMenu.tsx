@@ -4,9 +4,11 @@ import { NOTHING } from '../core/edit';
 import type { Item } from '../core/model';
 import { readProject, writeProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
-import { download, viewAsPng } from './picture';
+import { begin, download, shrinkPhoto, viewAsPng } from './picture';
 import { sample } from './start';
 import { useApp, type Snapshot } from './store';
+
+const MAX_FILE = 50_000_000;
 
 /** One step for "undo", so nothing is lost by accident */
 function replace(next: Partial<Snapshot>) {
@@ -32,35 +34,32 @@ export function ProjectMenu() {
   const { t } = useTranslation();
   const photo = useApp((s) => s.photo);
   const unsaved = useApp((s) => s.unsaved);
+  const unreadable = useApp((s) => s.unreadable);
   const [message, setMessage] = useState<{ key: string; error?: boolean } | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const close = () => menu.current?.removeAttribute('open');
     const onPointer = (e: PointerEvent) => {
-      if (!menu.current?.contains(e.target as Node)) close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !menu.current?.open) return;
-      close();
-      menu.current.querySelector('summary')?.focus();
+      if (!menu.current?.contains(e.target as Node)) menu.current?.removeAttribute('open');
     };
     addEventListener('pointerdown', onPointer);
-    addEventListener('keydown', onKey);
-    return () => {
-      removeEventListener('pointerdown', onPointer);
-      removeEventListener('keydown', onKey);
-    };
+    return () => removeEventListener('pointerdown', onPointer);
   }, []);
 
   const open = async (chosen: File) => {
-    const read = readProject(await chosen.text());
-    if ('error' in read) return setMessage({ key: `project.${read.error}`, error: true });
-    const { photoLevel, glow, ...rest } = read.project;
-    replace(rest);
-    useApp.setState({ photoLevel, glow });
-    setMessage({ key: 'project.opened' });
+    const current = begin();
+    try {
+      const read = chosen.size > MAX_FILE ? { error: 'invalid' } : readProject(await chosen.text());
+      if (!('project' in read)) return setMessage({ key: `project.${read.error}`, error: true });
+      const { project } = read;
+      const photo = project.photo && (await shrinkPhoto(project.photo));
+      if (!current()) return;
+      replace({ ...project, photo });
+      setMessage({ key: 'project.opened' });
+    } catch {
+      setMessage({ key: 'project.invalid', error: true }); // file or photo not readable
+    }
   };
   const picture = async () => {
     try {
@@ -72,6 +71,7 @@ export function ProjectMenu() {
   };
   const save = () => download(new Blob([writeProject(useApp.getState(), DEFAULT_VERSION)], { type: 'application/json' }), 'json');
   const anew = (items: Item[]) => {
+    begin(); // a photo still being read belongs to the old project
     replace({ items, photo: null });
     setMessage({ key: 'project.replaced' });
   };
@@ -79,12 +79,25 @@ export function ProjectMenu() {
     menu.current?.removeAttribute('open');
     menu.current?.querySelector('summary')?.focus();
     setMessage(null);
+    useApp.setState({ unreadable: false });
     action();
   };
 
   return (
     <>
-      <details className="sim-menu ms-auto" ref={menu}>
+      <details
+        className="sim-menu ms-auto"
+        ref={menu}
+        onBlur={(e) => {
+          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute('open');
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !e.currentTarget.open) return;
+          e.stopPropagation(); // Esc also ends the selection on the drawing area
+          e.currentTarget.removeAttribute('open');
+          e.currentTarget.querySelector('summary')?.focus();
+        }}
+      >
         <summary className="btn btn-outline-secondary dropdown-toggle">{t('project.title')}</summary>
         <ul className="dropdown-menu show">
           <Entry name="save" onClick={() => run(save)} />
@@ -113,6 +126,7 @@ export function ProjectMenu() {
       />
       <div className="w-100 small" aria-live="polite" data-testid="project-message">
         {message && <p className={`mb-0 ${message.error ? 'text-danger-emphasis' : ''}`}>{t(message.key)}</p>}
+        {unreadable && <p className="mb-0 text-danger-emphasis">{t('project.unreadable')}</p>}
         {unsaved && <p className="mb-0 text-danger-emphasis">{t('project.unsaved')}</p>}
       </div>
     </>

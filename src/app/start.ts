@@ -9,8 +9,9 @@ export const sample = (t: TFunction): Item[] =>
 
 /** Continues with the project of the last visit, otherwise with the example. Runs at once unless reduced motion is preferred. */
 export function start(t: TFunction): void {
+  const saved = loadSaved();
   useApp.setState({
-    ...(loadSaved() ?? { items: sample(t) }),
+    ...(saved === null || saved === 'unreadable' ? { items: sample(t), unreadable: saved !== null } : saved),
     running: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
   startAutosave();

@@ -11,7 +11,8 @@
     "error": "The WLED effects could not be loaded. Please reload the page.",
     "ready_one": "{{n}} pixel · WLED {{version}}",
     "ready_other": "{{n}} pixels · WLED {{version}}",
-    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller."
+    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller.",
+    "tooManyParts": "The simulator can show at most {{max}} parts (strips and matrix). Please delete or join strips."
   },
   "step": {
     "title": "Steps",
@@ -34,7 +35,8 @@
     "invalid": "This file is not a readable simulator project. Your current project is unchanged.",
     "newer": "This file comes from a newer version of the simulator. Please reload the page and try again.",
     "pictureFailed": "The picture could not be created.",
-    "unsaved": "The browser cannot save the project automatically. Please save it as a file via “Project”."
+    "unsaved": "The browser cannot save the project automatically. Please save it as a file via “Project”.",
+    "unreadable": "Your last saved project could not be read, so you see the example."
   },
   "tool": {
     "title": "Drawing tools",

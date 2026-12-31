@@ -8,23 +8,34 @@ function canvas(width: number, height: number): [HTMLCanvasElement, CanvasRender
   return [c, c.getContext('2d')!];
 }
 
-/** Makes a photo smaller. Drawing it anew also drops the place and all other metadata. */
+let latest = 0;
+/** For slow steps: tells later whether nothing newer has been started in the meantime */
+export function begin(): () => boolean {
+  const own = ++latest;
+  return () => own === latest;
+}
+
 export async function readPhoto(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const [c, to] = canvas(Math.max(1, Math.round(img.naturalWidth * scale)), Math.max(1, Math.round(img.naturalHeight * scale)));
-    // JPEG has no transparency
-    to.fillStyle = '#fff';
-    to.fillRect(0, 0, c.width, c.height);
-    to.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85);
+    return await shrinkPhoto(url);
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Makes a photo smaller. Drawing it anew also drops the place and all other metadata. */
+export async function shrinkPhoto(url: string): Promise<string> {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const [c, to] = canvas(Math.max(1, Math.round(img.naturalWidth * scale)), Math.max(1, Math.round(img.naturalHeight * scale)));
+  // JPEG has no transparency
+  to.fillStyle = '#fff';
+  to.fillRect(0, 0, c.width, c.height);
+  to.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
 }
 
 /** Photo and light as shown on the page, without the drawing aids (SIM-64) */
@@ -44,5 +55,5 @@ export function download(content: Blob, extension: string): void {
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   const url = URL.createObjectURL(content);
   Object.assign(document.createElement('a'), { href: url, download: `wled-simulator-${day}.${extension}` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000); // iOS asks the visitor first
 }

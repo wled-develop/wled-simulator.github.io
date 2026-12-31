@@ -36,9 +36,17 @@ export function useLight(canvas: RefObject<HTMLCanvasElement | null>, simulation
     const follow = () => {
       useApp.getState().fillSettings((effect, current) => simulation.effectDefaults(effect, current));
       const { items, brightness, running } = useApp.getState();
-      ok = simulation.sync({ items, brightness }, !running);
-      if (items !== drawn) spots = pixelSpots(items);
-      drawn = items;
+      try {
+        ok = simulation.sync({ items, brightness }, !running);
+      } catch (e) {
+        // the page must stay usable, otherwise a saved project could lock it for good
+        console.error(e);
+        ok = false;
+      }
+      // single LEDs only within WLED's limits: far more of them would block the browser
+      const shown = ok ? items : [];
+      if (shown !== drawn) spots = pixelSpots(shown);
+      drawn = shown;
     };
     const draw = () => {
       const s = useApp.getState();

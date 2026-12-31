@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matrixOf, totalPixels } from '../core/wled';
-import { MAX_PIXELS } from '../engine/simulation';
+import { MAX_PARTS, MAX_PIXELS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { AppFooter, AppHeader, pick, RainbowTitle, type Lang } from '../shared';
 import { ToolIcon } from './icons';
 import { DrawPanel } from './panels/DrawPanel';
 import { EffectPanel } from './panels/EffectPanel';
 import { ExportPanel } from './panels/ExportPanel';
-import { readPhoto } from './picture';
+import { begin, readPhoto } from './picture';
 import { ProjectMenu } from './ProjectMenu';
 import { site, titleColors } from './site';
 import { Stage } from './Stage';
@@ -73,8 +73,10 @@ function Tools() {
             const file = e.target.files?.[0];
             e.target.value = ''; // the same photo can be chosen again
             if (!file) return;
+            const current = begin();
             readPhoto(file).then(
               (photo) => {
+                if (!current()) return;
                 setFailed(false);
                 useApp.getState().change({ photo });
               },
@@ -142,6 +144,7 @@ function Playback({ state }: { state: EngineState }) {
         </span>
       </div>
       {pixels > MAX_PIXELS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooMany', { max: format(MAX_PIXELS) })}</p>}
+      {items.length > MAX_PARTS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooManyParts', { max: MAX_PARTS })}</p>}
       <p className="small text-body-secondary mt-2 mb-0 sim-hint">{t(hint)}</p>
     </>
   );
