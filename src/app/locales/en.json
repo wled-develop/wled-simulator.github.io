@@ -24,6 +24,7 @@
     "title": "Project",
     "save": "Save as file",
     "open": "Open file …",
+    "import": "Import from WLED …",
     "picture": "Save view as picture",
     "removePhoto": "Remove own photo",
     "empty": "Start empty",
@@ -32,11 +33,23 @@
     "notePhoto": "Your project is saved automatically in this browser and is not uploaded. The project file also contains your photo.",
     "opened": "Project opened. Use “Undo” to return to the previous one.",
     "replaced": "Use “Undo” to return to the previous project.",
-    "invalid": "This file is not a readable simulator project. Your current project is unchanged.",
+    "invalid": "This file is neither a readable simulator project nor a WLED configuration with digital LED outputs. Your current project is unchanged.",
     "newer": "This file comes from a newer version of the simulator. Please reload the page and try again.",
     "pictureFailed": "The picture could not be created.",
     "unsaved": "The browser cannot save the project automatically. Please save it as a file via “Project”.",
     "unreadable": "Your last saved project could not be read, so you see the example."
+  },
+  "import": {
+    "where": "You get the file in WLED under Config → Security & Updates → “Backup configuration”. It stays in this browser; only the LED settings are imported.",
+    "done": "LED outputs imported from WLED. The file does not contain product, length or position: in step 1, first choose LED type and LEDs per metre for each strip, then the length, and drag it to its place. Use “Undo” to return to the previous project.",
+    "warning": "This project comes from a WLED configuration that could not be imported completely. Do not enter the values below on the device without checking them, and back up its configuration first. The preset may not fit either.",
+    "note": {
+      "skipped": "Some outputs are missing: the simulator cannot show relays, analog strips, HUB75 panels and network outputs.",
+      "type": "At least one LED type is unknown to the simulator and was replaced by another one; colours and white may differ. Keep the present “LED type” for it on the device.",
+      "matrix": "The matrix was not imported; its outputs were added as strips. So far only a matrix with a single panel that is exactly the first output is possible.",
+      "order": "The start positions (Start) of the outputs differ: in the simulator the outputs follow each other without gaps.",
+      "extras": "The simulator ignores “Reversed”, “Skip first LEDs”, a swapped white channel and “Color Order Override”."
+    }
   },
   "tool": {
     "title": "Drawing tools",

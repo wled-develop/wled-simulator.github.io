@@ -1,3 +1,4 @@
+import { IMPORT_NOTES, type ImportNote } from './import';
 import {
   LED_TYPES,
   SETTING_KEYS,
@@ -21,6 +22,8 @@ export interface SavedProject extends Project {
   glow: number;
   /** the visitor's own photo as data URL; null = sample room */
   photo: string | null;
+  /** what an import from WLED could not take over (SIM-53) */
+  importNotes: ImportNote[];
 }
 export type ReadResult = { project: SavedProject } | { error: 'invalid' | 'newer' };
 
@@ -125,8 +128,8 @@ function item(v: unknown, index: number): Item {
 }
 
 export function writeProject(p: SavedProject, wled: string): string {
-  const { items, brightness, photoLevel, glow, photo } = p;
-  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo });
+  const { items, brightness, photoLevel, glow, photo, importNotes } = p;
+  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo, importNotes });
 }
 
 export function readProject(json: string): ReadResult {
@@ -143,6 +146,7 @@ export function readProject(json: string): ReadResult {
         photoLevel: number(p.photoLevel, -100, 100),
         glow: number(p.glow, 0, 100),
         photo: p.photo === null ? null : text(p.photo, PHOTO),
+        importNotes: p.importNotes === undefined ? [] : list(p.importNotes, 0, IMPORT_NOTES.length).map((n) => oneOf(n, IMPORT_NOTES)),
       },
     };
   } catch (e) {

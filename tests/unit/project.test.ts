@@ -4,7 +4,14 @@ import { FORMAT, readProject, writeProject, type SavedProject } from '../../src/
 import { sampleItems } from '../../src/core/sample';
 
 const items = sampleItems({ matrix: 'M', tv: 'TV', ceiling: 'Decke ü', sideboard: 'S' });
-const saved: SavedProject = { items, brightness: 200, photoLevel: -20, glow: 60, photo: 'data:image/jpeg;base64,/9j/AA==' };
+const saved: SavedProject = {
+  items,
+  brightness: 200,
+  photoLevel: -20,
+  glow: 60,
+  photo: 'data:image/jpeg;base64,/9j/AA==',
+  importNotes: ['order'],
+};
 type Raw = Record<string, unknown>;
 /** the file with one change */
 const changed = (change: (file: Raw & { items: Raw[] }) => void) => {

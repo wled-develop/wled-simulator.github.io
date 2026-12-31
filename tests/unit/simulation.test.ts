@@ -4,7 +4,7 @@ import { matrixLeds } from '../../src/core/geometry';
 import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
 import { sampleItems } from '../../src/core/sample';
 import { FRAME_MS, MAX_PARTS, Simulation } from '../../src/engine/simulation';
-import { screenColor } from '../../src/render/light';
+import { glowColor, ledColor, screenColor } from '../../src/render/light';
 
 const sample = (): Project => ({ items: sampleItems({ matrix: 'M', tv: 'T', ceiling: 'C', sideboard: 'S' }), brightness: 200 });
 const lit = (s: Simulation) => s.pixels().filter((p) => p !== 0).length;
@@ -97,9 +97,24 @@ describe('simulation', () => {
 describe('screen colours', () => {
   it('undo the gamma correction, apply brightness and mix in white', () => {
     expect(screenColor(0, 255)).toBeNull();
-    expect(screenColor(0xff0000, 255)).toBe('rgb(255,0,0)');
-    expect(screenColor(0x37, 255)).toBe('rgb(0,0,127)'); // 55 on the wire is half brightness for the eye
-    expect(screenColor(0xff000000, 255)).toBe('rgb(255,255,255)');
-    expect(screenColor(0xff0000, 55)).toBe('rgb(127,0,0)');
+    expect(screenColor(0xff0000, 255)).toEqual([255, 0, 0]);
+    expect(screenColor(0x37, 255)).toEqual([0, 0, 127]); // 55 on the wire is half brightness for the eye
+    expect(screenColor(0xff000000, 255)).toEqual([255, 255, 255]);
+    expect(screenColor(0xff0000, 55)).toEqual([127, 0, 0]);
+  });
+
+  it('a dim LED never looks darker than one that is off', () => {
+    const off: [number, number, number] = [69, 75, 89];
+    expect(ledColor(null, off)).toBe('rgb(69,75,89)');
+    expect(ledColor([255, 0, 0], off)).toBe('rgb(255,0,0)');
+    for (let v = 1; v < 256; v++) {
+      const drawn = ledColor([v, v, v], off).match(/\d+/g)!.map(Number);
+      drawn.forEach((c, i) => expect(c).toBeGreaterThanOrEqual(off[i]!));
+    }
+  });
+  it('a dim LED gives a faint glow, not a dark one that hides the photo', () => {
+    expect(glowColor([255, 128, 0])).toBe('rgba(255,128,0,1.000)');
+    expect(glowColor([20, 0, 0])).toBe('rgba(255,0,0,0.078)');
+    expect(glowColor([0, 0, 0])).toBe('transparent');
   });
 });
