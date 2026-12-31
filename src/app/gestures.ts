@@ -12,6 +12,7 @@ import {
 } from '../core/edit';
 import { along, dist, lastPoint, moveHandle, nearestCorner, outline, pathLength, startAt } from '../core/geometry';
 import { isStrip, newMatrix, newSection, newStrip, type Item, type Pt, type Section, type Strip } from '../core/model';
+import { MIN_LENGTH_DRAWN, perMetre } from '../core/scale';
 import { freeName, nextId, useApp } from './store';
 
 /** What lies under the pointer, from the data attributes of the overlay */
@@ -32,13 +33,48 @@ interface Gesture {
   end: () => void;
 }
 
-const MIN_DRAWN = 15;
+const MIN_DRAWN = MIN_LENGTH_DRAWN;
 let drags = 0;
 const same = <T extends Item>(items: Item[], id: number, fn: (i: T) => Item) => items.map((i) => (i.id === id ? fn(i as T) : i));
 
+/** id of the field for the length of the marked distance */
+export const SCALE_LENGTH = 'scale-length';
+
+/** Marks a known distance in the photo, or moves one end of the marked one (SIM-06) */
+function scaling(from: Pt, unit: number): Gesture {
+  const { scale, photo, change, cancel } = useApp.getState();
+  const key = `drag${++drags}`;
+  const near = scale ? scale.points.map((p) => dist(p, from)) : [];
+  const end = near.indexOf(Math.min(...near));
+  const grabbed = end >= 0 && near[end]! < reach(unit);
+  const fixed = grabbed ? scale!.points[1 - end]! : from;
+  let drawn = 0;
+  let dragged = false;
+  return {
+    move: (p) => {
+      if (useApp.getState().photo !== photo) return; // a new photo arrived during the drag
+      if (!dragged && dist(p, from) < 4 * unit) return;
+      dragged = true;
+      drawn = dist(fixed, p);
+      if (drawn < MIN_DRAWN) return;
+      change({ scale: { points: grabbed && end === 0 ? [p, fixed] : [fixed, p], length: scale?.length ?? null } }, key);
+    },
+    end: () => {
+      if (!dragged) return;
+      if (drawn < MIN_DRAWN) return cancel(key);
+      // the length comes next, without another click
+      if (grabbed && scale!.length !== null) return;
+      const field = document.getElementById(SCALE_LENGTH) as HTMLInputElement | null;
+      field?.focus();
+      field?.select();
+    },
+  };
+}
+
 function drawing(from: Pt, unit: number, names: Names): Gesture | null {
-  const { items, tool, append, selection, change, cancel, select, setTool } = useApp.getState();
+  const { items, tool, append, selection, scale, change, cancel, select, setTool } = useApp.getState();
   if (tool === 'select') return null;
+  if (tool === 'scale') return scaling(from, unit);
   const key = `drag${++drags}`;
   const id = nextId(items);
   const finish = (big: boolean) => {
@@ -83,6 +119,7 @@ function drawing(from: Pt, unit: number, names: Names): Gesture | null {
         section.points = [a, [Math.max(b[0], a[0] + MIN_DRAWN), Math.max(b[1], a[1] + MIN_DRAWN)]];
       }
       guessSize(section, before);
+      section.measured = perMetre(scale) !== null;
       if (before && end) {
         const strip = { ...before, sections: [...before.sections] };
         attach(strip, section, end.end);

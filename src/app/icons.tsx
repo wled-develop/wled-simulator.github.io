@@ -18,6 +18,7 @@ const TOOLS: Record<Tool, ReactNode> = {
   rect: <path d="M4 6h16v12H4z" />,
   circle: <circle cx="12" cy="12" r="8" />,
   matrix: <path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16" />,
+  scale: <path d="M2 8h20v8H2zM6 8v4M10 8v3M14 8v4M18 8v3" />,
 };
 export const EditIcon = ({ name }: { name: keyof typeof EDIT }) => (
   <Icon>

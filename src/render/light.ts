@@ -19,13 +19,31 @@ const GAMMA = 1 / 2.2;
 /** WLED sends gamma corrected values; the screen needs them without */
 const SCREEN = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * Math.pow(i / 255, GAMMA)));
 
+type Rgb = [number, number, number];
+/** LEDs that are off */
+const OFF_STRIP: Rgb = [23, 26, 32];
+const OFF_MATRIX: Rgb = [69, 75, 89];
+
 /** Screen colour of a pixel (0xWWRRGGBB) or null if it is off; the white channel is mixed in */
-export function screenColor(value: number, brightness: number): string | null {
+export function screenColor(value: number, brightness: number): Rgb | null {
   if (value === 0 || brightness === 0) return null;
   const white = value >>> 24;
   const level = Math.pow(brightness / 255, GAMMA);
   const part = (shift: number) => Math.round(SCREEN[Math.min(255, ((value >>> shift) & 255) + white)]! * level);
-  return `rgb(${part(16)},${part(8)},${part(0)})`;
+  return [part(16), part(8), part(0)];
+}
+
+/** An LED as drawn: its light on top of the switched-off body, so that a dim LED never looks darker than one that is off */
+export function ledColor(on: Rgb | null, off: Rgb): string {
+  const rest = on ? 1 - Math.max(...on) / 255 : 1;
+  return `rgb(${off.map((v, i) => Math.round((on?.[i] ?? 0) + v * rest)).join()})`;
+}
+
+/** The same light as full colour plus opacity: a dim LED gives a faint glow instead of a dark one that hides the photo */
+export function glowColor(color: Rgb): string {
+  const max = Math.max(...color);
+  if (max === 0) return 'transparent';
+  return `rgba(${color.map((v) => Math.round((v * 255) / max)).join()},${(max / 255).toFixed(3)})`;
 }
 
 const canvas = () => Object.assign(document.createElement('canvas'), SMALL);
@@ -84,16 +102,19 @@ export class LightRenderer {
     }
   }
 
-  #glow(spots: PixelSpot[], colors: (string | null)[], strength: number): void {
+  #glow(spots: PixelSpot[], colors: (Rgb | null)[], strength: number): void {
     const s = this.#small;
     s.clearRect(0, 0, SMALL.width, SMALL.height);
     // neighbours cover each other instead of adding up, which would turn orange into yellow
     spots.forEach(({ points, lines }, i) => {
       const color = colors[i];
       if (!color) return;
-      s.fillStyle = color;
+      s.fillStyle = glowColor(color);
       const from = lines ? [points[0]!, points[points.length >> 1]!] : points;
-      for (const [x, y] of from) s.fillRect(x / SCALE - 1, y / SCALE - 1, 2, 2);
+      for (const [x, y] of from) {
+        s.clearRect(x / SCALE - 1, y / SCALE - 1, 2, 2);
+        s.fillRect(x / SCALE - 1, y / SCALE - 1, 2, 2);
+      }
     });
     const c = this.#to;
     c.globalCompositeOperation = 'lighter';
@@ -106,11 +127,11 @@ export class LightRenderer {
     c.globalAlpha = 1;
   }
 
-  #leds(spots: PixelSpot[], colors: (string | null)[]): void {
+  #leds(spots: PixelSpot[], colors: (Rgb | null)[]): void {
     const c = this.#to;
     c.globalCompositeOperation = 'source-over';
     spots.forEach(({ points, lines, radius, matrix }, i) => {
-      const color = colors[i] ?? (matrix ? '#454b59' : '#171a20');
+      const color = ledColor(colors[i] ?? null, matrix ? OFF_MATRIX : OFF_STRIP);
       if (lines) {
         c.strokeStyle = color;
         c.lineWidth = radius * 2;

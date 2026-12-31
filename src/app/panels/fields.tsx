@@ -13,6 +13,7 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 );
 
 interface NumberInputProps {
+  id?: string;
   value: number | null;
   min: number;
   max: number;
@@ -27,6 +28,7 @@ interface NumberInputProps {
 }
 /** Keeps what is being typed and passes on valid values only */
 export function NumberInput({
+  id,
   value,
   min,
   max,
@@ -39,7 +41,7 @@ export function NumberInput({
   options,
 }: NumberInputProps) {
   const [text, setText] = useState<string | null>(null);
-  const id = useId();
+  const listId = useId();
   const valid = (s: string) => {
     const v = Number(s);
     return s.trim() !== '' && v >= min && v <= max && (!integer || Number.isInteger(v));
@@ -48,6 +50,7 @@ export function NumberInput({
   return (
     <>
       <input
+        id={id}
         type="number"
         step={integer ? 1 : 'any'}
         min={min}
@@ -56,7 +59,7 @@ export function NumberInput({
         aria-label={label}
         aria-invalid={invalid}
         placeholder={placeholder}
-        list={options ? id : undefined}
+        list={options ? listId : undefined}
         value={text ?? value ?? ''}
         onChange={(e) => {
           setText(e.target.value);
@@ -66,7 +69,7 @@ export function NumberInput({
         onBlur={() => setText(null)}
       />
       {options && (
-        <datalist id={id}>
+        <datalist id={listId}>
           {options.map((o) => (
             <option key={o} value={o} />
           ))}

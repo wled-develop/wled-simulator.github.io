@@ -24,6 +24,7 @@
     "title": "Project",
     "save": "Save as file",
     "open": "Open file …",
+    "import": "Import from WLED …",
     "picture": "Save view as picture",
     "removePhoto": "Remove own photo",
     "empty": "Start empty",
@@ -32,11 +33,23 @@
     "notePhoto": "Your project is saved automatically in this browser and is not uploaded. The project file also contains your photo.",
     "opened": "Project opened. Use “Undo” to return to the previous one.",
     "replaced": "Use “Undo” to return to the previous project.",
-    "invalid": "This file is not a readable simulator project. Your current project is unchanged.",
+    "invalid": "This file is neither a readable simulator project nor a WLED configuration with digital LED outputs. Your current project is unchanged.",
     "newer": "This file comes from a newer version of the simulator. Please reload the page and try again.",
     "pictureFailed": "The picture could not be created.",
     "unsaved": "The browser cannot save the project automatically. Please save it as a file via “Project”.",
     "unreadable": "Your last saved project could not be read, so you see the example."
+  },
+  "import": {
+    "where": "You get the file in WLED under Config → Security & Updates → “Backup configuration”. It stays in this browser; only the LED settings are imported.",
+    "done": "LED outputs imported from WLED. The file does not contain product, length or position: in step 1, first choose LED type and LEDs per metre for each strip, then the length, and drag it to its place. Use “Undo” to return to the previous project.",
+    "warning": "This project comes from a WLED configuration that could not be imported completely. Do not enter the values below on the device without checking them, and back up its configuration first. The preset may not fit either.",
+    "note": {
+      "skipped": "Some outputs are missing: the simulator cannot show relays, analog strips, HUB75 panels and network outputs.",
+      "type": "At least one LED type is unknown to the simulator and was replaced by another one; colours and white may differ. Keep the present “LED type” for it on the device.",
+      "matrix": "The matrix was not imported; its outputs were added as strips. So far only a matrix with a single panel that is exactly the first output is possible.",
+      "order": "The start positions (Start) of the outputs differ: in the simulator the outputs follow each other without gaps.",
+      "extras": "The simulator ignores “Reversed”, “Skip first LEDs”, a swapped white channel and “Color Order Override”."
+    }
   },
   "tool": {
     "title": "Drawing tools",
@@ -46,6 +59,8 @@
     "rect": "Rectangle",
     "circle": "Circle",
     "matrix": "Matrix",
+    "scale": "Scale",
+    "scaleHint": "Mark a known distance in the photo so that lengths follow from the drawing",
     "oneMatrix": "Only one matrix is possible at the moment."
   },
   "shape": {
@@ -82,7 +97,8 @@
     "redoHint": "Redo (Ctrl+Y)"
   },
   "hint": {
-    "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. The entered sizes always count, the drawing is symbolic.",
+    "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
+    "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. Typed sizes always count, even if the drawing is not to scale.",
     "effects": "Choose a strip or the matrix in the picture or in the list, then the effect.",
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
     "shape": "Drag on the drawing area.",
@@ -117,6 +133,23 @@
     "type": "LED type",
     "delete": "Delete",
     "toEffects": "Next: effects"
+  },
+  "type": {
+    "search": "Search type, e.g. 2815 or 24 V",
+    "none": "No type found.",
+    "perM": "LEDs/m"
+  },
+  "scale": {
+    "title": "Scale of the photo",
+    "draw": "Drag a line in the photo along a distance whose length you know, e.g. the width of the TV or the door. Then enter the length here.",
+    "length": "Real length of the distance in m",
+    "works": "New strips now get their length from the drawing. A length you type yourself always takes precedence.",
+    "flat": "This is an approximation: the distance should be on the same wall as the strips and not photographed at an angle.",
+    "all": "Measure all strips this way (replaces typed lengths)",
+    "remove": "Remove scale",
+    "done": "Done",
+    "one": "Measure length from the photo",
+    "measured": "Length measured from the photo. Typing takes precedence."
   },
   "strip": {
     "density": "LEDs per metre",

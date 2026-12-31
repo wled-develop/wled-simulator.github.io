@@ -15,6 +15,8 @@ export interface Section {
   length: number;
   /** data runs against the drawing direction */
   reversed: boolean;
+  /** the size follows from the drawing and the scale of the photo (SIM-06); typing a size ends that */
+  measured: boolean;
   /** rect: start point as edge number (clockwise from the top left) plus share of that edge; circle: angle */
   start: number;
   /** only used by rect */
@@ -67,15 +69,27 @@ export interface Project {
   brightness: number;
 }
 
+/** What the drawing of a strip needs, see the Calculator */
+interface Look {
+  pcb: 'white' | 'black';
+  widthMm: number;
+  pins: string[];
+  led: '5050-4' | '5050-6' | '5050-8' | '5050-10' | '3535' | 'cob';
+  ic: boolean;
+  segment: number;
+}
 export interface LedType {
   id: string;
   name: string;
-  channels: string;
+  voltage: number;
+  description: { de: string; en: string };
+  channels: 'rgb' | 'rgbw' | 'rgbcct';
   form: string;
   clock: boolean;
   group: number;
   perM: number[];
   wledType: number;
+  look?: Look;
 }
 export const LED_TYPES = types as LedType[];
 export const ledType = (id: string): LedType => LED_TYPES.find((t) => t.id === id) ?? LED_TYPES[0]!;
@@ -110,6 +124,7 @@ export const newSection = (shape: Shape, points: Pt[], length = 2): Section => (
   points,
   length,
   reversed: false,
+  measured: false,
   start: 0,
   width: 0.5,
   height: 0.5,

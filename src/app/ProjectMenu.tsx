@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NOTHING } from '../core/edit';
+import { importConfig, type ImportNote } from '../core/import';
 import type { Item } from '../core/model';
 import { readProject, writeProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
@@ -29,13 +30,25 @@ function Entry({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
+export function ImportNotes({ notes }: { notes: ImportNote[] }) {
+  const { t } = useTranslation();
+  if (!notes.length) return null;
+  return (
+    <ul className="mb-0">
+      {notes.map((n) => (
+        <li key={n}>{t(`import.note.${n}`)}</li>
+      ))}
+    </ul>
+  );
+}
+
 /** Save, open, picture, start anew: reachable in every step */
 export function ProjectMenu() {
   const { t } = useTranslation();
   const photo = useApp((s) => s.photo);
   const unsaved = useApp((s) => s.unsaved);
   const unreadable = useApp((s) => s.unreadable);
-  const [message, setMessage] = useState<{ key: string; error?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ key: string; error?: boolean; notes?: ImportNote[] } | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -50,7 +63,14 @@ export function ProjectMenu() {
   const open = async (chosen: File) => {
     const current = begin();
     try {
-      const read = chosen.size > MAX_FILE ? { error: 'invalid' } : readProject(await chosen.text());
+      const text = chosen.size > MAX_FILE ? '' : await chosen.text();
+      const imported = importConfig(text, { strip: (n) => t('name.strip', { n }), matrix: (n) => t('name.matrix', { n }) });
+      if (imported) {
+        if (!current()) return;
+        replace({ items: imported.items, importNotes: imported.notes });
+        return setMessage({ key: 'import.done', notes: imported.notes });
+      }
+      const read = readProject(text);
       if (!('project' in read)) return setMessage({ key: `project.${read.error}`, error: true });
       const { project } = read;
       const photo = project.photo && (await shrinkPhoto(project.photo));
@@ -72,7 +92,7 @@ export function ProjectMenu() {
   const save = () => download(new Blob([writeProject(useApp.getState(), DEFAULT_VERSION)], { type: 'application/json' }), 'json');
   const anew = (items: Item[]) => {
     begin(); // a photo still being read belongs to the old project
-    replace({ items, photo: null });
+    replace({ items, photo: null, scale: null, importNotes: [] });
     setMessage({ key: 'project.replaced' });
   };
   const run = (action: () => void) => {
@@ -102,6 +122,8 @@ export function ProjectMenu() {
         <ul className="dropdown-menu show">
           <Entry name="save" onClick={() => run(save)} />
           <Entry name="open" onClick={() => run(() => file.current?.click())} />
+          <Entry name="import" onClick={() => run(() => file.current?.click())} />
+          <li className="sim-menu-note small text-body-secondary">{t('import.where')}</li>
           <Entry name="picture" onClick={() => run(() => void picture())} />
           <li>
             <hr className="dropdown-divider" />
@@ -126,6 +148,7 @@ export function ProjectMenu() {
       />
       <div className="w-100 small" aria-live="polite" data-testid="project-message">
         {message && <p className={`mb-0 ${message.error ? 'text-danger-emphasis' : ''}`}>{t(message.key)}</p>}
+        {message?.notes && <ImportNotes notes={message.notes} />}
         {unreadable && <p className="mb-0 text-danger-emphasis">{t('project.unreadable')}</p>}
         {unsaved && <p className="mb-0 text-danger-emphasis">{t('project.unsaved')}</p>}
       </div>

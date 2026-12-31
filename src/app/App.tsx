@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NOTHING } from '../core/edit';
 import { matrixOf, totalPixels } from '../core/wled';
 import { MAX_PARTS, MAX_PIXELS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
@@ -43,7 +44,7 @@ function Steps() {
 
 function Tools() {
   const { t } = useTranslation();
-  const { items, tool, setTool } = useApp();
+  const { items, tool, setTool, select } = useApp();
   const [failed, setFailed] = useState(false);
   const hasMatrix = items.some((i) => i.kind === 'matrix');
   return (
@@ -63,28 +64,44 @@ function Tools() {
           <span>{t(`tool.${name}`)}</span>
         </button>
       ))}
-      <label className="btn btn-outline-secondary ms-auto sim-file">
-        {t('stage.photo')}
-        <input
-          type="file"
-          accept="image/*"
-          className="visually-hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = ''; // the same photo can be chosen again
-            if (!file) return;
-            const current = begin();
-            readPhoto(file).then(
-              (photo) => {
-                if (!current()) return;
-                setFailed(false);
-                useApp.getState().change({ photo });
-              },
-              () => setFailed(true),
-            );
+      <div className="d-flex gap-1 ms-auto">
+        <button
+          type="button"
+          className={`btn btn-outline-secondary sim-tool ${tool === 'scale' ? 'active' : ''}`}
+          aria-pressed={tool === 'scale'}
+          aria-label={t('tool.scale')}
+          title={t('tool.scaleHint')}
+          onClick={() => {
+            select(NOTHING);
+            setTool(tool === 'scale' ? 'select' : 'scale');
           }}
-        />
-      </label>
+        >
+          <ToolIcon tool="scale" />
+          <span>{t('tool.scale')}</span>
+        </button>
+        <label className="btn btn-outline-secondary sim-file">
+          {t('stage.photo')}
+          <input
+            type="file"
+            accept="image/*"
+            className="visually-hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ''; // the same photo can be chosen again
+              if (!file) return;
+              const current = begin();
+              readPhoto(file).then(
+                (photo) => {
+                  if (!current()) return;
+                  setFailed(false);
+                  useApp.getState().change({ photo });
+                },
+                () => setFailed(true),
+              );
+            }}
+          />
+        </label>
+      </div>
       {failed && (
         <p className="w-100 small text-danger-emphasis mb-0" role="alert">
           {t('stage.photoFailed')}
@@ -102,6 +119,7 @@ function Playback({ state }: { state: EngineState }) {
   let hint = `hint.${step}`;
   if (step === 'export' && !matrixOf(items)) hint = 'hint.exportStrips';
   if (tool !== 'select') hint = append ? 'hint.append' : tool === 'line' || tool === 'arc' ? 'hint.snap' : 'hint.shape';
+  if (tool === 'scale') hint = 'hint.scale';
   return (
     <>
       <div className="d-flex flex-wrap align-items-center gap-3 mt-2">

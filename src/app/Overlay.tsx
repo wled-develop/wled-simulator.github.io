@@ -3,6 +3,7 @@ import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, path }
 import { stripEnds } from '../core/edit';
 import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
 import { useApp } from './store';
+import { useNumber } from './useNumber';
 
 const list = (points: Pt[]) => points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
 const Dot = ({
@@ -21,7 +22,8 @@ const Dot = ({
 
 /** Lines, handles and markers above the light. Everything draggable carries data-id. */
 export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: number; hover: Pt | null; frame: [Pt, Pt] | null }) {
-  const { items, selection, step, tool, append } = useApp();
+  const { items, selection, step, tool, append, scale: known } = useApp();
+  const format = useNumber();
   const drawing = step === 'draw';
   // fingers need at least 24 px (WCAG 2.2), a mouse gets by with less
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -136,6 +138,23 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
           const hot = hover !== null && dist(hover, point) < 1;
           return <Dot key={`${id}-${end}`} at={point} r={(hot ? 16 : 9) * unit} className={hot ? 'sim-end sim-hot' : 'sim-end'} />;
         })}
+      {tool === 'scale' && known && (
+        <>
+          <polyline points={list(known.points)} className="sim-scale-line" style={{ strokeWidth: 3 * unit }} />
+          {known.points.map((p, k) => (
+            <circle key={k} cx={p[0]} cy={p[1]} r={9 * unit} className="sim-handle" />
+          ))}
+          <text
+            x={(known.points[0][0] + known.points[1][0]) / 2}
+            y={(known.points[0][1] + known.points[1][1]) / 2 - 12 * unit}
+            className="sim-number"
+            textAnchor="middle"
+            style={{ fontSize: 18 * unit }}
+          >
+            {known.length === null ? '?' : `${format(known.length)} m`}
+          </text>
+        </>
+      )}
       {frame && (
         <rect
           x={Math.min(frame[0][0], frame[1][0])}

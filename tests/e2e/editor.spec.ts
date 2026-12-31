@@ -225,6 +225,7 @@ test('typing in a field never deletes parts (SIM-12)', async ({ page }) => {
 for (const lang of ['de', 'en'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`steps 2 and 3, ${lang} ${theme}: accessible, no horizontal scrolling`, async ({ page }) => {
+      test.setTimeout(60_000); // three axe scans, 18-28 s with all tests running
       await page.addInitScript((t) => localStorage.setItem('wled-theme', t), theme);
       await page.goto(`/?lang=${lang}`);
       await expect(page.getByRole('status').first()).toContainText('736');

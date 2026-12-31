@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import de from '../../src/app/locales/de.json';
 import en from '../../src/app/locales/en.json';
 import { useApp } from '../../src/app/store';
+import { measured } from '../../src/core/scale';
 import { newSection, newStrip } from '../../src/core/model';
 
 const strip = (id: number) =>
@@ -14,7 +15,17 @@ const strip = (id: number) =>
 const app = () => useApp.getState();
 const names = () => app().items.map((i) => i.name);
 
-beforeEach(() => useApp.setState({ items: [strip(1)], past: [], future: [], lastKey: null, selection: { ids: [], section: null } }));
+beforeEach(() =>
+  useApp.setState({
+    items: [strip(1)],
+    past: [],
+    future: [],
+    lastKey: null,
+    photo: null,
+    scale: null,
+    selection: { ids: [], section: null },
+  }),
+);
 
 describe('undo and redo (SIM-09, SIM-12)', () => {
   it('goes back and forth; a new change ends "redo"', () => {
@@ -64,4 +75,33 @@ it('has the same texts in both languages (SIM-73)', () => {
   const keys = (o: object, p = ''): string[] =>
     Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v as object, `${p}${k}.`) : [`${p}${k}`]));
   expect(keys(en)).toEqual(keys(de));
+});
+
+describe('scale of the photo (SIM-06)', () => {
+  const lengths = () => app().items.flatMap((i) => (i.kind === 'strip' ? i.sections.map((s) => s.length) : []));
+  const scale = (length: number) => ({ points: [[0, 0], [100, 0]] as [[number, number], [number, number]], length }); // prettier-ignore
+  const long = () => newStrip(1, 's1', [newSection('line', [[0, 0], [300, 0]])]); // prettier-ignore
+
+  it('changes measured lengths only, in one step for "undo"', () => {
+    useApp.setState({ items: [measured(long()), { ...long(), id: 2 }] });
+    app().change({ scale: scale(1) });
+    expect(lengths()).toEqual([3, 2]);
+    app().change({ scale: scale(2) });
+    expect(lengths()).toEqual([6, 2]);
+    app().undo();
+    expect(lengths()).toEqual([3, 2]);
+    expect(app().scale?.length).toBe(1);
+  });
+
+  it('another photo ends the scale, but the lengths stay', () => {
+    useApp.setState({ items: [measured(long())] });
+    app().change({ scale: scale(1) });
+    app().change({ photo: 'data:new' });
+    expect(app().scale).toBeNull();
+    app().undo();
+    expect(app().scale?.length).toBe(1);
+    app().redo();
+    app().change({ scale: scale(5) });
+    expect(lengths()).toEqual([3]);
+  });
 });

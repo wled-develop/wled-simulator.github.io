@@ -24,6 +24,7 @@
     "title": "Projekt",
     "save": "Als Datei speichern",
     "open": "Datei öffnen …",
+    "import": "Aus WLED übernehmen …",
     "picture": "Ansicht als Bild speichern",
     "removePhoto": "Eigenes Foto entfernen",
     "empty": "Leer neu beginnen",
@@ -32,11 +33,23 @@
     "notePhoto": "Ihr Projekt wird automatisch in diesem Browser gespeichert und nicht hochgeladen. Die Projektdatei enthält auch Ihr Foto.",
     "opened": "Projekt geöffnet. Mit „Rückgängig“ kommen Sie zum vorherigen zurück.",
     "replaced": "Mit „Rückgängig“ kommen Sie zum vorherigen Projekt zurück.",
-    "invalid": "Diese Datei ist kein lesbares Projekt des Simulators. Ihr aktuelles Projekt ist unverändert.",
+    "invalid": "Diese Datei ist kein lesbares Projekt des Simulators und keine WLED-Konfiguration mit digitalen LED-Ausgängen. Ihr aktuelles Projekt ist unverändert.",
     "newer": "Diese Datei stammt aus einer neueren Fassung des Simulators. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
     "pictureFailed": "Das Bild konnte nicht erstellt werden.",
     "unsaved": "Der Browser kann das Projekt nicht automatisch speichern. Bitte sichern Sie es über „Projekt“ als Datei.",
     "unreadable": "Ihr zuletzt gespeichertes Projekt konnte nicht gelesen werden. Deshalb sehen Sie das Beispiel."
+  },
+  "import": {
+    "where": "Die Datei erhalten Sie in WLED unter Config → Security & Updates → „Backup configuration“. Sie bleibt in diesem Browser; übernommen werden nur die LED-Einstellungen.",
+    "done": "LED-Ausgänge aus WLED übernommen. Produkt, Länge und Lage stehen nicht in der Datei: Wählen Sie im Schritt 1 je Streifen zuerst LED-Typ und LEDs pro Meter, danach die Länge, und ziehen Sie ihn an seinen Platz. Mit „Rückgängig“ kommen Sie zum vorherigen Projekt zurück.",
+    "warning": "Dieses Projekt stammt aus einer WLED-Konfiguration, die nicht vollständig übernommen werden konnte. Tragen Sie die Werte unten nicht ungeprüft am Gerät ein, und sichern Sie vorher dessen Konfiguration. Auch das Preset passt möglicherweise nicht.",
+    "note": {
+      "skipped": "Nicht alle Ausgänge sind dabei: Relais, analoge Streifen, HUB75-Panels und Netzwerk-Ausgänge kann der Simulator nicht zeigen.",
+      "type": "Mindestens ein LED-Typ ist im Simulator unbekannt und wurde durch einen anderen ersetzt; Farben und Weiß können abweichen. Behalten Sie dafür am Gerät den bisherigen „LED type“.",
+      "matrix": "Die Matrix wurde nicht übernommen, ihre Ausgänge sind als Streifen angelegt. Möglich ist bisher nur eine Matrix aus einem Panel, die genau den ersten Ausgang belegt.",
+      "order": "Die Startpositionen (Start) der Ausgänge weichen ab: Im Simulator folgen die Ausgänge lückenlos aufeinander.",
+      "extras": "„Reversed“, „Skip first LEDs“, ein getauschter Weißkanal und „Color Order Override“ werden im Simulator nicht berücksichtigt."
+    }
   },
   "tool": {
     "title": "Zeichenwerkzeuge",
@@ -46,6 +59,8 @@
     "rect": "Rechteck",
     "circle": "Kreis",
     "matrix": "Matrix",
+    "scale": "Maßstab",
+    "scaleHint": "Bekannte Strecke im Foto markieren, damit Längen aus der Zeichnung folgen",
     "oneMatrix": "Zurzeit ist nur eine Matrix möglich."
   },
   "shape": {
@@ -82,7 +97,8 @@
     "redoHint": "Wiederholen (Strg+Y)"
   },
   "hint": {
-    "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Die eingegebenen Maße gelten immer, die Zeichnung ist symbolisch.",
+    "scale": "Ziehen Sie auf der Fläche eine Linie über eine Strecke, deren Länge Sie kennen. Die Enden lassen sich verschieben.",
+    "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Eingetippte Maße gelten immer, auch wenn die Zeichnung nicht maßstäblich ist.",
     "effects": "Wählen Sie einen Streifen oder die Matrix im Bild oder in der Liste, dann den Effekt.",
     "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED.",
     "shape": "Auf der Fläche ziehen.",
@@ -117,6 +133,23 @@
     "type": "LED-Typ",
     "delete": "Löschen",
     "toEffects": "Weiter: Effekte"
+  },
+  "type": {
+    "search": "Typ suchen, z. B. 2815 oder 24 V",
+    "none": "Kein Typ gefunden.",
+    "perM": "LEDs/m"
+  },
+  "scale": {
+    "title": "Maßstab im Foto",
+    "draw": "Ziehen Sie im Foto eine Linie über eine Strecke, deren Länge Sie kennen, z. B. die Breite des Fernsehers oder der Tür. Danach geben Sie hier die Länge ein.",
+    "length": "Wirkliche Länge der Strecke in m",
+    "works": "Neue Streifen erhalten ihre Länge jetzt aus der Zeichnung. Eine Länge, die Sie selbst eintippen, geht immer vor.",
+    "flat": "Das ist eine Näherung: Die Strecke sollte an derselben Wand liegen wie die Streifen und nicht schräg fotografiert sein.",
+    "all": "Alle Streifen so messen (ersetzt eingetippte Längen)",
+    "remove": "Maßstab entfernen",
+    "done": "Fertig",
+    "one": "Länge aus dem Foto messen",
+    "measured": "Länge aus dem Foto gemessen. Eintippen geht vor."
   },
   "strip": {
     "density": "LEDs pro Meter",
