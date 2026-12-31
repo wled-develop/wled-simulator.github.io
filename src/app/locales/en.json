@@ -1,15 +1,191 @@
 {
   "app": {
     "subtitle": "See WLED effects on your own LED layout before you buy and install.",
-    "progressTitle": "Work in progress",
-    "progressText": "This page is being built. The drawing area and the effect selection will follow.",
+    "accuracy": "The effects are calculated by the original WLED code. Random effects look different every time, as on the device. Brightness and hue depend on your screen; very long strips run slower on the controller.",
     "licence": "The effects are taken unchanged from WLED (EUPL 1.2 licence, © Christian Schwinne and contributors):",
     "source": "Source code of this page",
     "licences": "Licences"
   },
   "engine": {
     "loading": "Loading the WLED effects …",
-    "ready": "WLED {{version}} is loaded: {{count}} effects.",
-    "error": "The WLED effects could not be loaded. Please reload the page."
+    "error": "The WLED effects could not be loaded. Please reload the page.",
+    "ready_one": "{{n}} pixel · WLED {{version}}",
+    "ready_other": "{{n}} pixels · WLED {{version}}",
+    "tooMany": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller."
+  },
+  "step": {
+    "title": "Steps",
+    "draw": "Draw",
+    "effects": "Effects",
+    "export": "Use in WLED"
+  },
+  "tool": {
+    "title": "Drawing tools",
+    "select": "Select",
+    "line": "Line",
+    "arc": "Arc",
+    "rect": "Rectangle",
+    "circle": "Circle",
+    "matrix": "Matrix",
+    "oneMatrix": "Only one matrix is possible at the moment."
+  },
+  "shape": {
+    "line": "Line",
+    "arc": "Arc",
+    "rect": "Rectangle",
+    "circle": "Circle"
+  },
+  "stage": {
+    "label": "Drawing area",
+    "photo": "Own photo",
+    "ownPhoto": "Your photo",
+    "samplePhoto": "Example room with a TV and a sideboard",
+    "photoLevel": "Photo: left pale, middle normal, right dark",
+    "pale": "Photo pale",
+    "dark": "dark",
+    "glow": "Glow"
+  },
+  "play": {
+    "pause": "Pause",
+    "run": "Play"
+  },
+  "bar": {
+    "title": "Edit",
+    "nothing": "Nothing selected",
+    "many_one": "{{count}} selected",
+    "many_other": "{{count}} selected",
+    "delete": "Delete selection",
+    "deleteHint": "Delete selection (Del)",
+    "undo": "Undo",
+    "undoHint": "Undo (Ctrl+Z)",
+    "redo": "Redo",
+    "redoHint": "Redo (Ctrl+Y)"
+  },
+  "hint": {
+    "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. The entered sizes always count, the drawing is symbolic.",
+    "effects": "Choose a strip or the matrix in the picture or in the list, then the effect.",
+    "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED.",
+    "shape": "Drag on the drawing area.",
+    "snap": "Drag on the drawing area. If you start at a marked end of a strip, it becomes another section of that strip.",
+    "append": "Drag the next section. Start at the end of the strip: directly connected. Start elsewhere: with a cable in between."
+  },
+  "name": {
+    "strip": "Strip {{n}}",
+    "matrix": "Matrix {{n}}"
+  },
+  "sample": {
+    "matrix": "Matrix",
+    "tv": "TV",
+    "ceiling": "Ceiling arc",
+    "sideboard": "Sideboard"
+  },
+  "panel": {
+    "parts": "My LEDs",
+    "pixels_one": "{{n}} pixel",
+    "pixels_other": "{{n}} pixels",
+    "empty": "Choose a shape in step 1 and draw your first strip.",
+    "choose": "Choose something in the picture or in the list.",
+    "several_one": "{{count}} part selected.",
+    "several_other": "{{count}} parts selected. You can move them together in the picture.",
+    "deleteSeveral_one": "Delete",
+    "deleteSeveral_other": "Delete all {{count}}",
+    "order": "Order in WLED",
+    "forward": "Forward",
+    "back": "Back",
+    "name": "Name",
+    "type": "LED type",
+    "delete": "Delete",
+    "toEffects": "Next: effects"
+  },
+  "strip": {
+    "density": "LEDs per metre",
+    "group": "LEDs per pixel",
+    "sections": "Sections (in data direction)",
+    "join": "Connect with another strip",
+    "joinOne": "Append {{name}}",
+    "joinOther": "{{name}} (different LED type)",
+    "sum": "{{length}} m in total, {{leds}} LEDs. WLED controls {{pixels}} pixels as one strip.",
+    "together": "{{group}} LEDs at a time light up together.",
+    "turn": "Reverse direction",
+    "flip": "Data start at the other end",
+    "corner": "Add corner",
+    "split": "Split off as its own strip"
+  },
+  "section": {
+    "select": "Select only this section",
+    "afterCable": "after cable",
+    "width": "width in m",
+    "height": "height in m",
+    "length": "length in m",
+    "delete": "Delete section",
+    "around": "W × H, {{length}} m around",
+    "start": "start point",
+    "startAt": "Start {{corner}}",
+    "startFree": "Start set freely"
+  },
+  "corner": {
+    "topLeft": "top left",
+    "top": "top middle",
+    "topRight": "top right",
+    "right": "right middle",
+    "bottomRight": "bottom right",
+    "bottom": "bottom middle",
+    "bottomLeft": "bottom left",
+    "left": "left middle"
+  },
+  "matrix": {
+    "cols": "Width (pixels)",
+    "rows": "Height (pixels)",
+    "wiring": "Wiring",
+    "wiringHint": "Does not change the effect. WLED needs this so that the picture is the right way round on the device.",
+    "first": "First LED",
+    "direction": "Laid",
+    "horizontal": "horizontally (row by row)",
+    "vertical": "vertically (column by column)",
+    "next": "Next row or column",
+    "zigzag": "zigzag (back and forth)",
+    "same": "always in the same direction"
+  },
+  "effect": {
+    "search": "Search effect",
+    "list": "Effects",
+    "none": "No effect found.",
+    "only2d": "2D only",
+    "audioLater": "Effects that react to music will follow later.",
+    "sx": "Speed",
+    "ix": "Intensity",
+    "c1": "Custom 1",
+    "c2": "Custom 2",
+    "c3": "Custom 3",
+    "o1": "Option 1",
+    "o2": "Option 2",
+    "o3": "Option 3",
+    "color1": "Colour 1",
+    "color2": "Colour 2",
+    "color3": "Colour 3",
+    "palette": "Colour palette",
+    "reverse": "Reverse effect",
+    "brightness": "Brightness (all)"
+  },
+  "export": {
+    "setupTitle": "1. About your setup",
+    "setupText": "The simulator cannot know this. Please settle it first:",
+    "pin": "GPIO (data pin)",
+    "clockPin": "GPIO (clock pin)",
+    "pinExample": "e.g. 16",
+    "colorOrder": "Colour order",
+    "noPin": "No GPIO yet: {{names}}.",
+    "samePin": "GPIO used twice: {{names}}. Every strip needs its own pin. If two strips are connected one after the other, join them into one in step 1.",
+    "tooLong": "Too many pixels for one output (at most {{max}}): {{names}}. Split the strip.",
+    "colorHint": "GRB is the default in WLED. If colours are swapped on the device, change the order.",
+    "valuesTitle": "2. Enter in WLED",
+    "missing": "missing",
+    "on": "on",
+    "off": "off",
+    "presetTitle": "3. Effects as a preset",
+    "presetText": "Only after the values from 2. are saved on the device: create a new preset in WLED, untick “Use current state” and paste this text. It is shown as soon as you save. Existing presets are kept.",
+    "copy": "Copy text",
+    "copied": "Copied.",
+    "copyFailed": "Copying is not possible. Please select and copy the text yourself."
   }
 }

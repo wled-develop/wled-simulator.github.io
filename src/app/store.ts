@@ -1,0 +1,112 @@
+import { create } from 'zustand';
+import { NOTHING, type Selection } from '../core/edit';
+import { inWledOrder, type Item, type Project, type Settings, type Shape } from '../core/model';
+
+export type Step = 'draw' | 'effects' | 'export';
+export type Tool = 'select' | Shape | 'matrix';
+export const STEPS: Step[] = ['draw', 'effects', 'export'];
+
+const HISTORY = 50;
+/** Changes with the same key within this time are one step for "undo" (typing, sliders) */
+const MERGE_MS = 1000;
+
+interface AppState extends Project {
+  past: Project[];
+  future: Project[];
+  /** key of the last change; changes of one drag ("drag...") are always merged */
+  lastKey: string | null;
+  lastAt: number;
+
+  selection: Selection;
+  step: Step;
+  tool: Tool;
+  /** the next shape is added to the selected strip */
+  append: boolean;
+  running: boolean;
+  photo: string | null;
+  photoLevel: number;
+  glow: number;
+
+  change: (next: Partial<Project>, key?: string) => void;
+  /** takes back the running drag without a trace */
+  cancel: (key: string) => void;
+  update: (id: number, fn: (item: Item) => Item, key?: string) => void;
+  undo: () => void;
+  redo: () => void;
+  select: (selection: Selection) => void;
+  setStep: (step: Step) => void;
+  setTool: (tool: Tool, append?: boolean) => void;
+  /** effect settings of parts that have none yet; not a step for "undo" */
+  fillSettings: (defaults: (effect: number, current: Settings) => Settings) => void;
+}
+
+const project = ({ items, brightness }: Project): Project => ({ items, brightness });
+const existing = (s: Selection, items: Item[]): Selection => ({ ids: s.ids.filter((id) => items.some((i) => i.id === id)), section: null });
+
+export const useApp = create<AppState>()((set, get) => ({
+  items: [],
+  brightness: 200,
+  past: [],
+  future: [],
+  lastKey: null,
+  lastAt: 0,
+  selection: NOTHING,
+  step: 'draw',
+  tool: 'select',
+  append: false,
+  running: true,
+  photo: null,
+  photoLevel: 35,
+  glow: 60,
+
+  change: (next, key) => {
+    const s = get();
+    const now = Date.now();
+    const merge = key !== undefined && key === s.lastKey && (key.startsWith('drag') || now - s.lastAt < MERGE_MS);
+    set({
+      ...next,
+      ...(next.items ? { items: inWledOrder(next.items) } : {}),
+      past: merge ? s.past : [...s.past, project(s)].slice(-HISTORY),
+      future: [],
+      lastKey: key ?? null,
+      lastAt: now,
+    });
+  },
+  cancel: (key) => {
+    const { lastKey, past } = get();
+    if (lastKey === key && past.length) set({ ...past.at(-1)!, past: past.slice(0, -1), lastKey: null });
+  },
+  update: (id, fn, key) => get().change({ items: get().items.map((i) => (i.id === id ? fn(i) : i)) }, key),
+  undo: () => {
+    const s = get();
+    const last = s.past.at(-1);
+    if (!last) return;
+    set({
+      ...last,
+      past: s.past.slice(0, -1),
+      future: [project(s), ...s.future],
+      lastKey: null,
+      selection: existing(s.selection, last.items),
+    });
+  },
+  redo: () => {
+    const s = get();
+    const [next, ...future] = s.future;
+    if (!next) return;
+    set({ ...next, past: [...s.past, project(s)], future, lastKey: null, selection: existing(s.selection, next.items) });
+  },
+  select: (selection) => set({ selection }),
+  setStep: (step) =>
+    set(({ selection }) => ({ step, tool: 'select', append: false, selection: { ids: selection.ids.slice(0, 1), section: null } })),
+  setTool: (tool, append = false) => set({ tool, append }),
+  fillSettings: (defaults) => {
+    const { items } = get();
+    if (items.every((i) => 'sx' in i.settings)) return;
+    set({ items: items.map((i) => ('sx' in i.settings ? i : { ...i, settings: defaults(i.effect, i.settings) })) });
+  },
+}));
+
+export const nextId = (items: Item[]): number => Math.max(0, ...items.map((i) => i.id)) + 1;
+/** the selected part if it is exactly one */
+export const useSelected = (): Item | undefined =>
+  useApp((s) => (s.selection.ids.length === 1 ? s.items.find((i) => i.id === s.selection.ids[0]) : undefined));

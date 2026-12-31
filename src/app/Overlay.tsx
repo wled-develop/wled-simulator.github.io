@@ -1,0 +1,152 @@
+import type { ReactNode } from 'react';
+import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, path } from '../core/geometry';
+import { stripEnds } from '../core/edit';
+import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
+import { useApp } from './store';
+
+const list = (points: Pt[]) => points.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+const Dot = ({
+  at,
+  r,
+  ...rest
+}: {
+  at: Pt;
+  r: number;
+  className: string;
+  'data-id'?: number;
+  'data-section'?: number;
+  'data-start'?: true;
+}) => <circle cx={at[0]} cy={at[1]} r={r} {...rest} />;
+
+/** Lines, handles and markers above the light. Everything draggable carries data-id. */
+export function Overlay({ unit, hover, frame }: { unit: number; hover: Pt | null; frame: [Pt, Pt] | null }) {
+  const { items, selection, step, tool, append } = useApp();
+  const drawing = step === 'draw';
+  const single = selection.ids.length === 1;
+  const isSelected = (i: Item) => step !== 'export' && selection.ids.includes(i.id);
+  const active = (k: number) => selection.section === null || selection.section === k;
+
+  const stripLines = (s: Strip) =>
+    s.sections.map((q, k) => {
+      const line = path(q);
+      const before = k ? path(s.sections[k - 1]!).at(-1)! : null;
+      const at = { 'data-id': s.id, 'data-section': k };
+      return (
+        <g key={k}>
+          <polyline points={list(line)} className="sim-hit" {...at} />
+          {isSelected(s) && before && dist(before, line[0]!) > 6 && <polyline points={list([before, line[0]!])} className="sim-cable" />}
+          {isSelected(s) && active(k) && (
+            <polyline points={list(line)} className={selection.section === k ? 'sim-selected sim-section' : 'sim-selected'} />
+          )}
+        </g>
+      );
+    });
+  const matrixLines = (m: Matrix) => (
+    <>
+      <polygon points={list(corners(m.points))} className="sim-hit sim-area" data-id={m.id} data-section={0} />
+      {isSelected(m) && <polygon points={list(corners(m.points))} className="sim-selected" />}
+    </>
+  );
+
+  /** way of the data line through the matrix, first LED = dot, last LED = square */
+  const wiring = (m: Matrix) => {
+    const leds = matrixLeds(m);
+    const last = leds.at(-1)!;
+    return (
+      <>
+        <polyline points={list(leds)} className="sim-wire" />
+        <rect x={last[0] - 5} y={last[1] - 5} width={10} height={10} className="sim-mark" />
+        {step === 'export' && <Dot at={leds[0]!} r={6 * unit} className="sim-mark" />}
+      </>
+    );
+  };
+  const marks = (i: Item): ReactNode => {
+    const editable = isSelected(i) && drawing && single;
+    const shapes = isStrip(i) ? i.sections : [{ shape: 'matrix' as const, points: i.points }];
+    return (
+      <>
+        {!isStrip(i) && (step === 'export' || (isSelected(i) && drawing)) && wiring(i)}
+        {editable &&
+          shapes.map((s, k) =>
+            !active(k)
+              ? null
+              : handles(s.shape, s.points).map((p, h) => (
+                  <circle
+                    key={`${k}-${h}`}
+                    cx={p[0]}
+                    cy={p[1]}
+                    r={9 * unit}
+                    className="sim-handle"
+                    data-id={i.id}
+                    data-section={k}
+                    data-handle={h}
+                  />
+                )),
+          )}
+        {isStrip(i)
+          ? step !== 'export' &&
+            i.sections.map((s, k) => {
+              const line = path(s);
+              const points = along(line, 60);
+              const [a, b] = [points[29]!, points[31]!];
+              const angle = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+              const movable = editable && isClosed(s) && active(k);
+              return (
+                <g key={k}>
+                  <path d="M-8-8L8 0L-8 8z" transform={`translate(${b[0]} ${b[1]}) rotate(${angle}) scale(${unit})`} className="sim-mark" />
+                  {movable ? (
+                    <Dot at={line[0]!} r={9 * unit} className="sim-mark sim-start" data-id={i.id} data-section={k} data-start />
+                  ) : (
+                    k === 0 && <Dot at={line[0]!} r={6 * unit} className="sim-mark" />
+                  )}
+                </g>
+              );
+            })
+          : editable && (
+              <Dot
+                at={corners(i.points)[i.firstLed]!}
+                r={9 * unit}
+                className="sim-mark sim-start"
+                data-id={i.id}
+                data-section={0}
+                data-start
+              />
+            )}
+      </>
+    );
+  };
+
+  return (
+    <>
+      {items.map((i) => (
+        <g key={i.id}>{isStrip(i) ? stripLines(i) : matrixLines(i)}</g>
+      ))}
+      {items.map((i, n) => {
+        const at = isStrip(i) ? firstPoint(i) : i.points[0];
+        return (
+          <g key={i.id}>
+            {marks(i)}
+            <text x={at[0] + 12 * unit} y={at[1] - 12 * unit} className="sim-number" style={{ fontSize: 15 * unit }}>
+              {n + 1}
+            </text>
+          </g>
+        );
+      })}
+      {(tool === 'line' || tool === 'arc') &&
+        !append &&
+        stripEnds(items).map(({ id, end, point }) => {
+          const hot = hover !== null && dist(hover, point) < 1;
+          return <Dot key={`${id}-${end}`} at={point} r={(hot ? 16 : 9) * unit} className={hot ? 'sim-end sim-hot' : 'sim-end'} />;
+        })}
+      {frame && (
+        <rect
+          x={Math.min(frame[0][0], frame[1][0])}
+          y={Math.min(frame[0][1], frame[1][1])}
+          width={Math.abs(frame[0][0] - frame[1][0])}
+          height={Math.abs(frame[0][1] - frame[1][1])}
+          className="sim-frame"
+        />
+      )}
+    </>
+  );
+}

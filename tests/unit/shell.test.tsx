@@ -1,10 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, beforeAll } from 'vitest';
+import { describe, expect, it, beforeAll, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { site } from '../../src/app/site';
 import de from '../../src/app/locales/de.json';
 import en from '../../src/app/locales/en.json';
 import { initI18n } from '../../src/shared';
+
+// the engine itself is tested in simulation.test.ts; jsdom cannot load its file
+vi.mock('../../src/engine/simulation', () => ({ MAX_PIXELS: 16384, Simulation: { load: () => new Promise(() => {}) } }));
 
 beforeAll(() => {
   history.replaceState(null, '', '/?lang=de');

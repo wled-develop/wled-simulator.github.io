@@ -1,0 +1,226 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+/** Pointer actions in units of the drawing area (1280 x 800) */
+class Area {
+  readonly page: Page;
+  constructor(page: Page) {
+    this.page = page;
+  }
+  get light(): Locator {
+    return this.page.getByTestId('light');
+  }
+  get selection(): Locator {
+    return this.page.getByTestId('selection');
+  }
+  part(name: string): Locator {
+    return this.page.getByTestId('parts').getByRole('button', { name });
+  }
+  parts(): Locator {
+    return this.page.getByTestId('parts').getByRole('listitem');
+  }
+  tool(name: string): Locator {
+    return this.page.getByRole('group', { name: 'Zeichenwerkzeuge' }).getByRole('button', { name });
+  }
+  async at(x: number, y: number): Promise<[number, number]> {
+    await this.light.scrollIntoViewIfNeeded(); // on phones the list is below the drawing area
+    const b = (await this.light.boundingBox())!;
+    return [b.x + (x * b.width) / 1280, b.y + (y * b.height) / 800];
+  }
+  async click(x: number, y: number, modifier?: 'Shift') {
+    if (modifier) await this.page.keyboard.down(modifier);
+    await this.page.mouse.click(...(await this.at(x, y)));
+    if (modifier) await this.page.keyboard.up(modifier);
+  }
+  async drag(from: [number, number], to: [number, number]) {
+    await this.page.mouse.move(...(await this.at(...from)));
+    await this.page.mouse.down();
+    await this.page.mouse.move(...(await this.at((from[0] + to[0]) / 2, (from[1] + to[1]) / 2)));
+    await this.page.mouse.move(...(await this.at(...to)));
+    await this.page.mouse.up();
+  }
+  /** RGB on the canvas */
+  color(x: number, y: number): Promise<number[]> {
+    return this.light.evaluate(
+      (c, [px, py]) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(px!, py!, 1, 1).data].slice(0, 3),
+      [Math.round(x), Math.round(y)],
+    );
+  }
+}
+
+let area: Area;
+// paused from the start, so nothing depends on timing
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?lang=de');
+  await expect(page.getByRole('status').first()).toContainText('736');
+  area = new Area(page);
+  await area.light.scrollIntoViewIfNeeded();
+});
+
+test('first click selects the strip, the second one a section; it moves and is deleted alone (SIM-12, SIM-15)', async ({ page }) => {
+  await area.click(90, 300);
+  await expect(area.selection).toHaveText('Deckenbogen');
+  await area.click(90, 300);
+  await expect(area.selection).toHaveText('Deckenbogen · 1. Linie');
+  const cable = page.locator('.sim-cable');
+  await expect(cable).toHaveCount(0);
+  await area.drag([90, 300], [40, 380]);
+  await expect(cable).toHaveCount(1);
+  await page.keyboard.press('Delete');
+  await area.part('Deckenbogen').click();
+  await expect(page.getByRole('button', { name: /Abschnitt löschen/ })).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await area.part('Deckenbogen').click();
+  await expect(page.getByRole('button', { name: /Abschnitt löschen/ })).toHaveCount(3);
+  await expect(cable).toHaveCount(0);
+  await page.getByRole('button', { name: 'Wiederholen' }).click();
+  await expect(cable).toHaveCount(1);
+});
+
+test('several parts move and are deleted together (SIM-13)', async ({ page }) => {
+  await area.drag([20, 560], [1250, 780]);
+  await expect(area.selection).toHaveText('Sideboard');
+  await area.click(600, 250, 'Shift');
+  await expect(area.selection).toHaveText('2 ausgewählt');
+  const numbers = () =>
+    page.locator('.sim-number').evaluateAll((l) => l.map((t) => [Number(t.getAttribute('x')), Number(t.getAttribute('y'))]));
+  const before = await numbers();
+  await area.drag([600, 250], [640, 220]);
+  const after = await numbers();
+  const moved = after.map((p, i) => [Math.round(p[0]! - before[i]![0]!), Math.round(p[1]! - before[i]![1]!)]);
+  expect(moved[0]).toEqual([0, 0]);
+  expect(moved[2]).toEqual([0, 0]);
+  expect(Math.abs(moved[1]![0]! - 40)).toBeLessThanOrEqual(2);
+  expect(moved[3]).toEqual(moved[1]);
+  await page.getByRole('button', { name: 'Auswahl löschen' }).click();
+  await expect(area.parts()).toHaveCount(2);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(area.parts()).toHaveCount(4);
+});
+
+test('a line that begins at the end of a strip continues it, elsewhere it is a new strip (SIM-14)', async ({ page }) => {
+  await area.tool('Linie').click();
+  await page.mouse.move(...(await area.at(1095, 645)));
+  await expect(page.locator('.sim-hot')).toHaveCount(1);
+  await area.drag([1095, 645], [1200, 560]);
+  await expect(area.parts()).toHaveCount(4);
+  await expect(page.getByRole('button', { name: /Abschnitt löschen/ })).toHaveCount(3);
+  await area.tool('Linie').click();
+  await area.drag([640, 130], [900, 160]);
+  await expect(area.parts()).toHaveCount(5);
+  await expect(area.selection).toHaveText('Streifen 5');
+});
+
+test('rectangle: start point by click and drag, width and height separately (SIM-16, SIM-17)', async ({ page }) => {
+  await area.click(600, 250);
+  const start = page.getByLabel(/Startpunkt/);
+  await expect(start).toHaveValue('0');
+  await area.click(850, 500);
+  await expect(start).toHaveValue('2');
+  await area.drag([850, 500], [640, 506]);
+  await expect(start).toHaveValue('2.5');
+  await page.getByLabel(/Breite in m/).fill('2');
+  await expect(page.getByTestId('sum')).toContainText('5,2 m, 312 LEDs');
+  await expect(area.part('Fernseher')).toContainText('312 Pixel');
+});
+
+test('while paused the light follows the strip and dark strips stay visible (SIM-18)', async ({ page }) => {
+  await area.part('Fernseher').click();
+  const bright = (c: number[]) => Math.max(...c);
+  // somewhere on the lower edge, over a few LEDs; on phones one screen pixel is more than 3 units
+  const edge = async (y: number) => {
+    let max = 0;
+    for (let x = 600; x < 612; x += 2) for (let dy = -4; dy <= 4; dy += 2) max = Math.max(max, bright(await area.color(x, y + dy)));
+    return max;
+  };
+  expect(await edge(500)).toBeGreaterThan(120);
+  await area.drag([500, 500], [500, 560]);
+  await expect.poll(() => edge(560)).toBeGreaterThan(120);
+  await page.getByLabel('Lichtschein').fill('0');
+  await page.getByRole('button', { name: '2 · Effekte' }).click();
+  await area.part('Sideboard').click();
+  await page.getByLabel('Effekt suchen').fill('solid');
+  await page.getByRole('button', { name: 'Solid', exact: true }).click();
+  await page.getByLabel('Farbe 1').fill('#000000');
+  // all LEDs of the sideboard are off: its body is still lighter than the wall next to it
+  const body = bright(await area.color(300, 654));
+  expect(body).toBeGreaterThan(bright(await area.color(300, 670)) + 30);
+});
+
+test('effects: only fitting ones, defaults and controls from WLED (SIM-30, SIM-36)', async ({ page }) => {
+  await page.getByRole('button', { name: '2 · Effekte' }).click();
+  await area.part('Sideboard').click();
+  const search = page.getByLabel('Effekt suchen');
+  await search.fill('noise2d');
+  await expect(page.getByText('Kein Effekt gefunden.')).toBeVisible();
+  await search.fill('fire 2012');
+  await page.getByRole('button', { name: 'Fire 2012' }).click();
+  await expect(page.getByLabel('Cooling')).toBeVisible();
+  await expect(page.getByLabel('Farbpalette')).toHaveValue('35');
+  await area.part('Matrix').click();
+  await search.fill('noise2d');
+  await expect(page.getByRole('button', { name: /Noise2D/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('export asks for what the simulator cannot know and shows the values for WLED (SIM-50, SIM-51)', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await expect(page.getByText('Noch ohne GPIO: Matrix, Fernseher, Deckenbogen, Sideboard.')).toBeVisible();
+  const pins = page.getByLabel('GPIO (Daten-Pin)');
+  for (const [i, pin] of ['16', '17', '16', '4'].entries()) await pins.nth(i).fill(pin);
+  await expect(page.getByText(/GPIO doppelt vergeben: Matrix, Deckenbogen/)).toBeVisible();
+  await pins.nth(2).fill('18');
+  await expect(page.getByText(/GPIO doppelt|Noch ohne GPIO/)).toHaveCount(0);
+  await page.getByLabel('Erste LED').selectOption({ label: 'unten rechts' });
+  await page.getByLabel('Verlegt').selectOption({ label: 'senkrecht (Spalte für Spalte)' });
+  await expect(page.getByTestId('matrix-values')).toContainText('Bottom / Right');
+  await expect(page.getByTestId('matrix-values')).toContainText('Vertical');
+  await expect(page.getByTestId('output').nth(1)).toContainText(/Start256.*Length204.*Data GPIO17/);
+  await page.getByRole('button', { name: 'Text kopieren' }).click();
+  await expect(page.getByText('Kopiert.')).toBeVisible();
+  const preset = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as { seg: { n?: string }[] };
+  expect(preset.seg.slice(0, 4).map((s) => s.n)).toEqual(['Matrix', 'Fernseher', 'Deckenbogen', 'Sideboard']);
+});
+
+test('photo slider: middle is the unchanged photo, left pale, right dark (SIM-33)', async ({ page }) => {
+  const slider = page.getByLabel(/Foto: links blass/);
+  const corner = () => area.light.evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(5, 795, 1, 1).data]);
+  await slider.fill('4');
+  await expect(slider).toHaveValue('0');
+  await expect.poll(async () => (await corner())[3]).toBeLessThan(3);
+  await slider.fill('-80');
+  await expect.poll(async () => (await corner())[0]).toBeGreaterThan(240);
+  await slider.fill('80');
+  await expect.poll(async () => (await corner())[0]).toBeLessThan(20);
+});
+
+test('typing in a field never deletes parts (SIM-12)', async ({ page }) => {
+  await area.part('Sideboard').click();
+  await page.getByLabel('Name', { exact: true }).fill('ab');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Delete');
+  await expect(area.parts()).toHaveCount(4);
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('a');
+});
+
+for (const lang of ['de', 'en'] as const) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`steps 2 and 3, ${lang} ${theme}: accessible, no horizontal scrolling`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('wled-theme', t), theme);
+      await page.goto(`/?lang=${lang}`);
+      await expect(page.getByRole('status').first()).toContainText('736');
+      await page.getByTestId('parts').getByRole('button').first().click();
+      for (const step of [0, 1, 2]) {
+        await page.locator('.sim-steps button').nth(step).click();
+        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(
+          0,
+        );
+      }
+    });
+  }
+}
