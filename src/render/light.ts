@@ -1,6 +1,6 @@
 import { corners, outline, panelBoxes } from '../core/geometry';
-import type { PixelSpot } from '../core/leds';
-import { AREA, isStrip, type Item, type Pt } from '../core/model';
+import { housingOf, housings, type Housing, type PixelSpot } from '../core/leds';
+import { AREA, isStrip, type Item, type Pt, type Strip } from '../core/model';
 
 export interface Look {
   /** -100 (pale) to 100 (dark), 0 = photo unchanged (SIM-33) */
@@ -27,6 +27,20 @@ type Rgb = [number, number, number];
 /** LEDs that are off */
 const OFF_STRIP: Rgb = [23, 26, 32];
 const OFF_MATRIX: Rgb = [69, 75, 89];
+/** milky domes, and the LEDs of sealed blocks */
+const OFF_DOME: Rgb = [112, 117, 124];
+/** cables of LEDs in housings: colours from the outside to the inside, with their widths; the last one of `single` leaves two wires */
+const CABLES: Record<Housing, [string, number][]> = {
+  string: [['#2f7a50', 3.5]],
+  single: [
+    ['#b7bbc0', 4],
+    ['#23262b', 2],
+  ],
+  pixel: [
+    ['#14171a', 5],
+    ['#50575e', 1],
+  ],
+};
 
 /** Screen colour of a pixel (0xWWRRGGBB) or null if it is off; the white channel is mixed in */
 export function screenColor(value: number, brightness: number): Rgb | null {
@@ -53,14 +67,32 @@ export function glowColor(color: Rgb): string {
 const canvas = () => Object.assign(document.createElement('canvas'), SMALL);
 type Context = CanvasRenderingContext2D;
 
+function trace(c: Context, points: Pt[]): void {
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+}
+/** Adds a circle to the current path */
+function dot(c: Context, [x, y]: Pt, radius: number): void {
+  c.moveTo(x + radius, y);
+  c.arc(x, y, radius, 0, 7);
+}
+const paler = (color: Rgb): Rgb => {
+  const max = Math.max(...color);
+  return color.map((v) => Math.round(v + (max - v) * 0.4)) as Rgb;
+};
+
 /** Draws the light on top of the photo. */
 export class LightRenderer {
   readonly #to: Context;
   readonly #small: Context;
   readonly #blurred: Context[];
+  /** strips and housings without light; drawn again only after a change */
+  readonly #still: Context;
+  #stillOf: [Item[], PixelSpot[], boolean] | null = null;
 
   constructor(target: HTMLCanvasElement) {
     this.#to = target.getContext('2d')!;
+    this.#still = Object.assign(document.createElement('canvas'), AREA).getContext('2d')!;
     this.#small = canvas().getContext('2d')!;
     this.#blurred = BLUR.map((radius) => {
       const c = canvas().getContext('2d')!;
@@ -76,17 +108,24 @@ export class LightRenderer {
     const photo = look.photo / 100;
     c.fillStyle = photo < 0 ? `rgba(255,255,255,${-photo * 0.85})` : `rgba(4,6,12,${photo * 0.95})`;
     c.fillRect(0, 0, AREA.width, AREA.height);
-    this.#bodies(items, look.emphasize);
+    const [i, s, e] = this.#stillOf ?? [];
+    if (i !== items || s !== spots || e !== look.emphasize) {
+      this.#still.clearRect(0, 0, AREA.width, AREA.height);
+      this.#bodies(items, look.emphasize, spots.length > 0);
+      this.#stillOf = [items, spots, look.emphasize];
+    }
+    c.drawImage(this.#still.canvas, 0, 0);
     const colors = spots.map((_, i) => screenColor(pixels[i] ?? 0, brightness));
     if (look.glow > 0) this.#glow(spots, colors, look.glow / 100);
     this.#leds(spots, colors);
   }
 
   /** The strip itself: dark LEDs stay visible on any photo (SIM-18) */
-  #bodies(items: Item[], emphasize: boolean): void {
-    const c = this.#to;
+  #bodies(items: Item[], emphasize: boolean, each: boolean): void {
+    const c = this.#still;
     c.lineCap = c.lineJoin = 'round';
     const shapes = items.flatMap((i): { points: Pt[]; matrix: boolean }[] => {
+      if (isStrip(i) && housingOf(i)) return [];
       if (isStrip(i)) return i.sections.map((s) => ({ points: outline(s), matrix: false }));
       return panelBoxes(i).map((box) => {
         const c = corners(box);
@@ -94,7 +133,7 @@ export class LightRenderer {
       });
     });
     for (const { points, matrix } of shapes) {
-      this.#trace(points);
+      trace(c, points);
       if (matrix) {
         c.fillStyle = 'rgba(16,19,26,.6)';
         c.fill();
@@ -106,6 +145,58 @@ export class LightRenderer {
       c.strokeStyle = `rgba(228,232,240,${emphasize ? 0.5 : 0.2})`;
       c.stroke();
     }
+    for (const i of items) {
+      const form = isStrip(i) && housingOf(i);
+      if (!form) continue;
+      c.globalAlpha = emphasize ? 1 : 0.6;
+      for (const s of i.sections) this.#cable(outline(s), form, emphasize);
+      if (each) this.#housings(i, form);
+      c.globalAlpha = 1;
+    }
+  }
+
+  #cable(points: Pt[], form: Housing, emphasize: boolean): void {
+    const c = this.#still;
+    trace(c, points);
+    for (const [color, width] of [[`rgba(228,232,240,${emphasize ? 0.55 : 0.2})`, 7] as const, ...CABLES[form]]) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    }
+  }
+
+  /** What holds the LEDs: dark body of a string, collar of a through-hole LED, sealed block with two ears */
+  #housings(strip: Strip, form: Housing): void {
+    const c = this.#still;
+    const { radius: r, bodies } = housings(strip, form);
+    c.beginPath();
+    for (const { at, up } of bodies) {
+      const [x, y] = at;
+      const [ux, uy] = up;
+      if (form === 'string') {
+        // from the dome to the cable, a little narrower than the dome
+        const w = r * 0.85;
+        const d = 2 * r;
+        c.moveTo(x + uy * w, y - ux * w);
+        c.lineTo(x - uy * w, y + ux * w);
+        c.lineTo(x - uy * w - ux * d, y + ux * w - uy * d);
+        c.lineTo(x + uy * w - ux * d, y - ux * w - uy * d);
+        c.closePath();
+      } else dot(c, at, r * (form === 'single' ? 1.2 : 1));
+      if (form !== 'pixel') continue;
+      for (const side of [-1, 1]) dot(c, [x + side * (ux - uy) * r * 0.75, y + side * (uy + ux) * r * 0.75], r * 0.28);
+    }
+    c.lineWidth = 1.5;
+    c.strokeStyle = 'rgba(228,232,240,.5)';
+    c.stroke();
+    c.fillStyle = '#2b3036';
+    c.fill();
+    if (form !== 'pixel') return;
+    // clear cover
+    c.beginPath();
+    for (const { at } of bodies) dot(c, at, r * 0.85);
+    c.fillStyle = '#4a5058';
+    c.fill();
   }
 
   #glow(spots: PixelSpot[], colors: (Rgb | null)[], strength: number): void {
@@ -136,29 +227,30 @@ export class LightRenderer {
   #leds(spots: PixelSpot[], colors: (Rgb | null)[]): void {
     const c = this.#to;
     c.globalCompositeOperation = 'source-over';
-    spots.forEach(({ points, lines, radius, matrix }, i) => {
-      const color = ledColor(colors[i] ?? null, matrix ? OFF_MATRIX : OFF_STRIP);
+    spots.forEach((spot, i) => {
+      const { points, lines, radius, matrix, housing } = spot;
+      const on = colors[i] ?? null;
+      const color = ledColor(on, housing ? OFF_DOME : matrix ? OFF_MATRIX : OFF_STRIP);
       if (lines) {
         c.strokeStyle = color;
         c.lineWidth = radius * 2;
         for (const l of lines) {
-          this.#trace(l);
+          trace(c, l);
           c.stroke();
         }
         return;
       }
-      c.fillStyle = color;
-      c.beginPath();
-      for (const [x, y] of points) {
-        c.moveTo(x + radius, y);
-        c.arc(x, y, radius, 0, 7);
-      }
-      c.fill();
+      this.#dots(points, radius, color);
+      // the chip shines through the milky dome
+      if (on && housing && housing !== 'pixel' && radius > 4) this.#dots(points, radius * 0.4, ledColor(paler(on), OFF_DOME));
     });
   }
 
-  #trace(points: Pt[]): void {
-    this.#to.beginPath();
-    points.forEach(([x, y], i) => (i ? this.#to.lineTo(x, y) : this.#to.moveTo(x, y)));
+  #dots(points: Pt[], radius: number, color: string): void {
+    const c = this.#to;
+    c.fillStyle = color;
+    c.beginPath();
+    for (const p of points) dot(c, p, radius);
+    c.fill();
   }
 }

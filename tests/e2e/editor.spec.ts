@@ -130,11 +130,18 @@ test('while paused the light follows the strip and dark strips stay visible (SIM
   await area.part('Fernseher').click();
   const bright = (c: number[]) => Math.max(...c);
   // somewhere on the lower edge, over a few LEDs; on phones one screen pixel is more than 3 units
-  const edge = async (y: number) => {
-    let max = 0;
-    for (let x = 600; x < 612; x += 2) for (let dy = -4; dy <= 4; dy += 2) max = Math.max(max, bright(await area.color(x, y + dy)));
-    return max;
-  };
+  // read at once: one call for each point takes longer than the time limit when the computer is busy
+  const edge = (y: number) =>
+    area.light.evaluate(
+      (c, top) =>
+        Math.max(
+          ...(c as HTMLCanvasElement)
+            .getContext('2d')!
+            .getImageData(600, top, 12, 9)
+            .data.filter((_, k) => k % 4 < 3),
+        ),
+      y - 4,
+    );
   expect(await edge(500)).toBeGreaterThan(120);
   await area.drag([500, 500], [500, 560]);
   await expect.poll(() => edge(560)).toBeGreaterThan(120);
@@ -361,3 +368,37 @@ for (const lang of ['de', 'en'] as const) {
     });
   }
 }
+
+test('strings, single LEDs and sealed blocks look different, dark ones stay visible, and a click on an LED selects', async ({ page }) => {
+  const strip = (type: string, y: number, perM: number, group: number, color: string) => ({
+    ...{ kind: 'strip', name: type, type, effect: 0, settings: {}, reverse: false, colors: [color, '#000000', '#000000'] },
+    ...{ gpio: null, clockGpio: null, colorOrder: 'GRB', group, perM, segments: [] },
+    sections: [{ shape: 'line', points: [[100, y], [500, y]], length: 2, reversed: false, start: 0, width: 1, height: 1 }], // prettier-ignore
+  });
+  const all = (color: string) => [
+    strip('string-ws2811-12v', 300, 10, 1, color),
+    strip('apa106-5v', 400, 10, 1, color),
+    strip('pixel-ws2818-12v', 500, 30, 3, color),
+  ];
+  const open = async (color: string) => {
+    const project = { app: 'wled-simulator', format: 3, items: all(color), brightness: 255, photoLevel: 100, glow: 0, photo: null };
+    const file = { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) };
+    await page.getByTestId('project-file').setInputFiles(file);
+    await expect(area.part('pixel-ws2818-12v')).toBeVisible();
+  };
+  // second LED: below the cable, on the cable, and the upper LED in the block
+  const places = [
+    [130, 315 + 4],
+    [130, 400 + 4],
+    [130, 500 - 3],
+  ] as const;
+  await open('#ff0000');
+  for (const [x, y] of places)
+    await expect.poll(async () => (await area.color(x, y))[0]! - (await area.color(x, y))[1]!).toBeGreaterThan(200);
+  // nothing but the string leaves its line
+  expect((await area.color(130, 419))[0]).toBeLessThan(60);
+  await open('#000000');
+  for (const [x, y] of places) await expect.poll(async () => Math.min(...(await area.color(x, y)))).toBeGreaterThan(100);
+  await area.click(130, 320);
+  await expect(area.selection).toContainText('string-ws2811-12v');
+});
