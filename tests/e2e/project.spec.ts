@@ -126,7 +126,7 @@ test('a file with too many segments does not lock the page, not even after a rel
   await page
     .getByTestId('project-file')
     .setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
-  await expect(page.getByText('höchstens 64 Segmente')).toBeVisible();
+  await expect(page.getByText('höchstens 32 Segmente')).toBeVisible();
   await page.waitForFunction(() => localStorage.getItem('wled-simulator-project') !== null);
   await page.reload();
   await expect(parts(page)).toHaveCount(300);

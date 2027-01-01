@@ -7,7 +7,7 @@ import en from '../../src/app/locales/en.json';
 import { initI18n } from '../../src/shared';
 
 // the engine itself is tested in simulation.test.ts; jsdom cannot load its file
-vi.mock('../../src/engine/simulation', () => ({ MAX_PIXELS: 16384, MAX_SEGMENTS: 64, Simulation: { load: () => new Promise(() => {}) } }));
+vi.mock('../../src/engine/simulation', () => ({ MAX_PIXELS: 16384, MAX_SEGMENTS: 32, Simulation: { load: () => new Promise(() => {}) } }));
 
 beforeAll(() => {
   history.replaceState(null, '', '/?lang=de');

@@ -6,16 +6,17 @@ Die Test-Firmware rechnet die unveränderten WLED-Effekte auf dem ESP32, aber mi
 
 218 Effekte mit Standardreglern, je 2.500 Bilder (60 s), Aufbau wie in `tests/unit/engine-runs.ts`:
 
-| Aufbau         | Engine wie ausgeliefert | mit gleichen Startbedingungen |
-| -------------- | ----------------------- | ----------------------------- |
-| Streifen 300   | 217 gleich              | 218 gleich                    |
-| Matrix 16 × 16 | 214 gleich              | 218 gleich                    |
+| Aufbau         | Engine wie ausgeliefert | mit gleichen Startwerten |
+| -------------- | ----------------------- | ------------------------ |
+| Streifen 300   | 217 gleich              | 218 gleich               |
+| Matrix 16 × 16 | 215 gleich              | 218 gleich               |
 
-Ursachen der Abweichungen, belegt mit einer angepassten Engine:
+Die übrigen Effekte unterscheiden sich nur im zufälligen Startwert, der am Gerät jedes Mal anders ist. Belegt mit einer angepassten Engine:
 
-- **Popcorn (Matrix):** Die Engine ist mit `BOARD_HAS_PSRAM` gebaut. WLED erlaubt dann 64 statt 32 Segmente und dadurch weniger Daten je Segment: 4 statt 7 Punkte je Spalte. Sichtbarer Unterschied zu einem ESP32 ohne PSRAM.
-- **Stream 2, PS Ghost Rider:** Zufallswerte, die vor dem Programmstart gezogen werden (`prng`, `_randomPalette`), hängen von der Reihenfolge der Dateien beim Linken ab. Am Gerät sind sie ohnehin jedes Mal anders.
+- **Stream 2, PS Ghost Rider:** Zufallswerte, die vor dem Programmstart gezogen werden (`prng`, `_randomPalette`), hängen von der Reihenfolge der Dateien beim Linken ab.
 - **PS Fuzzy Noise:** Startwert aus `rand()` der jeweiligen C-Bibliothek.
+
+Der Vergleich hat einen echten Unterschied gefunden: Die Engine war mit `BOARD_HAS_PSRAM` gebaut und zeigte „Popcorn“ auf der Matrix mit 4 statt 7 Punkten je Spalte. Seitdem rechnet sie wie der übliche ESP32 ohne PSRAM (Entscheidung Inhaber 2027-01-01): 32 Segmente und 64 KB Effektdaten. Braucht ein Effekt auf einer sehr großen Matrix mehr, zeigt WLED nur eine Farbe (mit Standardreglern „Soap“ bei 128 × 128, nicht bei 64 × 64).
 
 Nicht geprüft: andere Reglerstellungen und Paletten, Ton (ohne Audio-Usermod), RGBW und CCT, Übergänge, mehrere Segmente, ESP32-S3/C3/ESP8266, Aussehen echter LEDs.
 

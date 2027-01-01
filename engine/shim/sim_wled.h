@@ -18,7 +18,7 @@ class AsyncWebServerRequest; class AsyncWebSocket; class AsyncWebSocketClient; c
 #define ARDUINO_ARCH_ESP32
 #define ESP32
 #define ARDUINO 10812
-#define BOARD_HAS_PSRAM
+// no BOARD_HAS_PSRAM: limits as on the usual ESP32 without extra memory (32 segments, 64 kB effect data)
 #define LEDC_CHANNEL_MAX 8
 #define LEDC_SPEED_MODE_MAX 2
 #define WLED_DISABLE_ALEXA

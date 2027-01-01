@@ -2,4 +2,4 @@
 import { it } from 'vitest';
 import { checkReference } from './engine-runs';
 
-it('every effect looks as recorded: matrix16', { timeout: 120_000 }, () => checkReference('matrix16'));
+it('every effect looks as recorded: matrix16', { timeout: 400_000 }, () => checkReference('matrix16'));

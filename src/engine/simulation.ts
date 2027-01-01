@@ -5,8 +5,8 @@ import type { Effect } from './effects';
 import { Engine, type EngineConfig } from './engine';
 import { canFlash, flashes, LENGTHS } from './flashes';
 
-/** Segments of the engine (as on an ESP32 with PSRAM); every matrix needs one, every strip at least one */
-export const MAX_SEGMENTS = 64;
+/** Segments of the engine (as on an ESP32 without PSRAM); every matrix needs one, every strip at least one */
+export const MAX_SEGMENTS = 32;
 /** One LED strip for questions about effect defaults */
 const SMALL = { leds: [{ start: 0, len: 16 }] };
 /** Largest side of a matrix that is run ahead to look for flashes */
