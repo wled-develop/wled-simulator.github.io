@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { matrixLeds } from '../../src/core/geometry';
+import { pixelSpots } from '../../src/core/leds';
 import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
 import { sampleItems } from '../../src/core/sample';
 import { FRAME_MS, MAX_PARTS, Simulation } from '../../src/engine/simulation';
@@ -82,6 +83,32 @@ describe('simulation', () => {
       expect(on).toEqual([[45, 15]]);
     },
   );
+
+  const wirings = [0, 1, 2, 3].flatMap((first) => [true, false].flatMap((vertical) => [true, false].map((serpentine) => ({ first, vertical, serpentine })))); // prettier-ignore
+  it.each(wirings)('shows a picture across several panels, next to another matrix and a strip: %o', async (wiring) => {
+    const s = await Simulation.load();
+    const base = { effect: 0, colors: ['#ff0000', '#000000', '#000000'] as Matrix['colors'] };
+    const other = { ...newMatrix(1, 'other', [[500, 0], [540, 80]]), ...base, cols: 4, rows: 8, settings: { start: 0, stop: 1, startY: 7, stopY: 8 } }; // prettier-ignore
+    // 2 x 3 panels of 5 x 2 pixels, 10 units per pixel; in WLED's field behind the 4 columns of the other matrix
+    const m = { ...newMatrix(2, 'm', [[0, 0], [100, 60]]), ...base, cols: 5, rows: 2, firstLed: 1, panels: { across: 2, down: 3, ...wiring } }; // prettier-ignore
+    const single = { ...m, settings: { start: 4 + 7, stop: 4 + 8, startY: 3, stopY: 4 } };
+    const strip = { ...newStrip(3, 's', [newSection('line', [[0, 700], [300, 700]], 0.05)]), ...base }; // prettier-ignore
+    const items = [other, single, strip];
+    expect(s.sync({ items, brightness: 255 }, false)).toBe(true);
+    for (let i = 0; i < 5; i++) s.frame(FRAME_MS);
+    const spots = pixelSpots(items);
+    expect(s.pixels()).toHaveLength(spots.length);
+    const on = [...s.pixels()].flatMap((p, i) => (p ? spots[i]!.points : []));
+    expect(on).toEqual([[505, 75], [75, 35], [50, 700], [150, 700], [250, 700]]); // prettier-ignore
+  });
+
+  it('refuses matrices that WLED would switch off', async () => {
+    const s = await Simulation.load();
+    const m = { ...newMatrix(1, 'm', [[0, 0], [9, 9]]), cols: 8, rows: 8 }; // prettier-ignore
+    const items = Array.from({ length: 19 }, (_, i) => ({ ...m, id: i + 1 }));
+    expect(s.sync({ items: items.slice(1), brightness: 9 }, true)).toBe(true);
+    expect(s.sync({ items, brightness: 9 }, true)).toBe(false);
+  });
 
   it('writes a preset without device-wide transition settings that switches off other segments', async () => {
     const s = await Simulation.load();

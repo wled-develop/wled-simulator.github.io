@@ -46,6 +46,23 @@ describe('project file (SIM-60)', () => {
     expect(read).toEqual({ project: { ...saved, scale: null } });
   });
 
+  it('keeps several matrices with panels and outputs, and reads files of format 1 without them (SIM-07)', () => {
+    const matrix = newMatrix(1, 'm', [[1, 2], [30, 40]]); // prettier-ignore
+    const panels = { across: 3, down: 2, first: 2, vertical: true, serpentine: false };
+    const all = [
+      { ...matrix, panels, outputs: 2, moreOutputs: [{ gpio: 5, clockGpio: null }] },
+      { ...matrix, id: 2 },
+    ];
+    expect(readProject(writeProject({ ...saved, items: all }, '16.1.0'))).toEqual({ project: { ...saved, items: all } });
+    const old = changed((f) => {
+      f.format = 1;
+      delete f.items[0]!.panels;
+      delete f.items[0]!.outputs;
+      delete f.items[0]!.moreOutputs;
+    });
+    expect(old).toEqual({ project: saved });
+  });
+
   it('takes over known fields only (SIM-54)', () => {
     const read = changed((f) => {
       f.wifi = { psk: 'secret' };
@@ -65,7 +82,9 @@ describe('project file (SIM-60)', () => {
     ['wrong colour', (f) => (f.items[0]!.colors = ['red', '#000000', '#000000'])],
     ['colour order with a double letter', (f) => (f.items[0]!.colorOrder = 'RGG')],
     ['scale without length', (f) => (f.scale = { points: [[0, 0], [9, 9]], length: 0 })], // prettier-ignore
-    ['two matrices', (f) => f.items.push(f.items[0]!)],
+    ['more panels than WLED has', (f) => (f.items[0]!.panels = { across: 10, down: 2, first: 0, vertical: false, serpentine: true })],
+    ['more outputs than pins', (f) => (f.items[0]!.outputs = 2)],
+    ['unknown pin of a further output', (f) => (f.items[0]!.moreOutputs = [{ gpio: 99, clockGpio: null }])],
     ['photo from the internet', (f) => (f.photo = 'https://example.com/a.jpg')],
     ['photo that may contain scripts', (f) => (f.photo = 'data:image/svg+xml;base64,AAAA')],
   ])('refuses: %s', (_, change) => expect(changed(change)).toEqual({ error: 'invalid' }));

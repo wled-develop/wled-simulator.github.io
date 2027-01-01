@@ -1,4 +1,4 @@
-import { outline } from '../core/geometry';
+import { corners, outline, panelBoxes } from '../core/geometry';
 import type { PixelSpot } from '../core/leds';
 import { AREA, isStrip, type Item, type Pt } from '../core/model';
 
@@ -84,8 +84,10 @@ export class LightRenderer {
     c.lineCap = c.lineJoin = 'round';
     const shapes = items.flatMap((i): { points: Pt[]; matrix: boolean }[] => {
       if (isStrip(i)) return i.sections.map((s) => ({ points: outline(s), matrix: false }));
-      const [a, b] = i.points;
-      return [{ points: [a, [b[0], a[1]], b, [a[0], b[1]], a], matrix: true }];
+      return panelBoxes(i).map((box) => {
+        const c = corners(box);
+        return { points: [...c, c[0]], matrix: true };
+      });
     });
     for (const { points, matrix } of shapes) {
       this.#trace(points);

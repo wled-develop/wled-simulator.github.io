@@ -25,11 +25,12 @@ import {
   newStrip,
   pixelCount,
   setRectSize,
+  type Matrix,
   type Pt,
   type Strip,
 } from '../../src/core/model';
 import { sampleItems } from '../../src/core/sample';
-import { engineConfig, openPoints, outputs, TYPE_NAMES, wledState } from '../../src/core/wled';
+import { engineConfig, exceeded, layout, openPoints, outputs, TYPE_NAMES, wledState, withOutputs, withPins } from '../../src/core/wled';
 
 const line = (a: Pt, b: Pt, length = 1) => newSection('line', [a, b], length);
 /** 100 units per metre: down, then right, then a cable of 50 units, then right again */
@@ -246,6 +247,68 @@ describe('WLED configuration', () => {
 
 it('knows the name of every LED type in WLED (SIM-22)', () => {
   for (const t of LED_TYPES) expect(TYPE_NAMES[t.wledType], t.id).toBeTruthy();
+});
+
+describe('several matrices and panels (SIM-07)', () => {
+  const matrix = (id: number, cols: number, rows: number, across = 1, down = 1): Matrix => {
+    const m = newMatrix(id, `m${id}`, [[0, 0], [100, 100]]); // prettier-ignore
+    return { ...m, cols, rows, panels: { ...m.panels, across, down } };
+  };
+  const strip = newStrip(9, 's', [line([0, 0], [100, 0], 0.5)]);
+
+  it('puts matrices into one field and strips behind it, empty places included', () => {
+    const items = [strip, matrix(1, 16, 16), matrix(2, 8, 8)];
+    expect(layout(items)).toMatchObject({ width: 24, height: 16, gap: 64, end: 414 });
+    expect(outputs(items).map((o) => [o.name, o.start, o.length])).toEqual([
+      ['m1', 0, 256],
+      ['m2', 256, 64],
+      ['s', 384, 30],
+    ]);
+    const { seg } = wledState({ items, brightness: 9 }) as { seg: object[] };
+    expect(seg).toMatchObject([
+      { start: 0, stop: 16, startY: 0, stopY: 16 },
+      { start: 16, stop: 24, startY: 0, stopY: 8 },
+      { start: 384, stop: 414, startY: 0, stopY: 1 },
+    ]);
+    const spots = pixelSpots(items);
+    expect(spots).toHaveLength(414);
+    expect(spots.filter((s) => !s.points.length)).toHaveLength(64);
+  });
+
+  it('puts matrices one below the other if that leaves fewer places empty or is the only way', () => {
+    expect(layout([matrix(1, 32, 8), matrix(2, 32, 16)])).toMatchObject({ width: 32, height: 24, gap: 0 });
+    expect(layout([matrix(1, 200, 8), matrix(2, 100, 8)])).toMatchObject({ width: 200, height: 16 });
+    expect(layout([matrix(1, 32, 8), matrix(2, 32, 8)])).toMatchObject({ width: 64, height: 8 });
+  });
+
+  it('knows the limits of WLED', () => {
+    expect(exceeded([matrix(1, 8, 8, 9, 2)])).toBeNull();
+    expect(exceeded([matrix(1, 8, 8, 9, 2), matrix(2, 8, 8)])).toBe('panels');
+    expect(exceeded([matrix(1, 200, 10), matrix(2, 100, 250)])).toBe('field');
+    expect(exceeded([matrix(1, 128, 128)])).toBeNull();
+    expect(exceeded([matrix(1, 128, 128), strip])).toBe('pixels');
+  });
+
+  it('divides a matrix between outputs: whole panels first, otherwise whole rows', () => {
+    const lengths = (m: Matrix, n: number) => outputs([withOutputs(m, n)]).map((o) => o.length);
+    expect(lengths(matrix(1, 16, 16, 4), 3)).toEqual([512, 256, 256]);
+    expect(lengths(matrix(1, 64, 64), 4)).toEqual([1024, 1024, 1024, 1024]);
+    expect(lengths({ ...matrix(1, 10, 4), vertical: true }, 3)).toEqual([16, 12, 12]);
+    expect(lengths(matrix(1, 9, 2), 5)).toEqual([9, 9]); // no more outputs than rows
+  });
+
+  it('keeps the pins while another number of outputs is typed', () => {
+    const m = withPins(withOutputs(matrix(1, 64, 64), 3), 2, { gpio: 6 }) as Matrix;
+    expect(outputs([withOutputs(m, 1)])).toHaveLength(1);
+    expect(outputs([withOutputs(withOutputs(m, 1), 12)]).map((o) => o.gpio).slice(0, 4)).toEqual([null, null, 6, null]); // prettier-ignore
+  });
+
+  it('checks the pins of all outputs', () => {
+    const m = withPins(withPins(withOutputs(matrix(1, 64, 64), 2), 0, { gpio: 4 }), 1, { gpio: 4 });
+    expect(openPoints([m])).toMatchObject({ noPin: [], samePin: [m], tooLong: [], outputs: 2 });
+    expect(openPoints([withPins(m, 1, { gpio: null })])).toMatchObject({ noPin: [{}], samePin: [] });
+    expect(openPoints([withOutputs(m as Matrix, 1)]).tooLong).toHaveLength(1);
+  });
 });
 
 describe('matrix wiring', () => {

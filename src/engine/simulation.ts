@@ -1,11 +1,9 @@
 import { SETTING_KEYS, type Project, type Settings } from '../core/model';
-import { engineConfig, totalPixels, wledState } from '../core/wled';
+import { engineConfig, exceeded, wledState } from '../core/wled';
 import type { Effect } from './effects';
 import { Engine } from './engine';
 
-/** MAX_LEDS of WLED on an ESP32 (const.h) */
-export const MAX_PIXELS = 16384;
-/** Segments of the engine (as on an ESP32 with PSRAM); every strip and the matrix need one */
+/** Segments of the engine (as on an ESP32 with PSRAM); every strip and every matrix needs one */
 export const MAX_PARTS = 64;
 /** After a new setup the effects start from the beginning; when paused, show them after about 1.5 s */
 const WARM_UP_FRAMES = 60;
@@ -43,10 +41,10 @@ export class Simulation {
     return Object.fromEntries(SETTING_KEYS.flatMap((k) => (seg[k] === undefined ? [] : [[k, seg[k]]])));
   }
 
-  /** Hands the drawing over to WLED. False if it has more pixels or parts than WLED can handle or none at all. */
+  /** Hands the drawing over to WLED. False if it has more pixels, panels or parts than WLED can handle or none at all. */
   sync(project: Project, paused: boolean): boolean {
     const outputs = engineConfig(project.items);
-    this.#inStep = outputs !== null && project.items.length <= MAX_PARTS && totalPixels(project.items) <= MAX_PIXELS;
+    this.#inStep = outputs !== null && project.items.length <= MAX_PARTS && exceeded(project.items) === null;
     if (!outputs || !this.#inStep) return false;
     const config = JSON.stringify(outputs);
     const state = JSON.stringify(wledState(project));

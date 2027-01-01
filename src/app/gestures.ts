@@ -11,7 +11,7 @@ import {
   type StripEnd,
 } from '../core/edit';
 import { along, dist, lastPoint, moveHandle, nearestCorner, outline, pathLength, startAt } from '../core/geometry';
-import { isStrip, newMatrix, newSection, newStrip, type Item, type Pt, type Section, type Strip } from '../core/model';
+import { isStrip, newMatrix, newSection, newStrip, startingAt, type Item, type Pt, type Section, type Strip } from '../core/model';
 import { MIN_LENGTH_DRAWN, perMetre } from '../core/scale';
 import { freeName, nextId, useApp } from './store';
 
@@ -85,7 +85,6 @@ function drawing(from: Pt, unit: number, names: Names): Gesture | null {
     setTool('select');
   };
   if (tool === 'matrix') {
-    if (items.some((i) => !isStrip(i))) return null;
     let size = 0;
     return {
       move: (p) => {
@@ -177,14 +176,14 @@ function handling(hit: Hit, from: Pt, unit: number): Gesture {
       let next: Item;
       if (isStrip(item))
         next = hit.start ? withStart(item, startAt(item.sections[hit.section]!, p)) : moveSectionHandle(item, hit.section, hit.handle!, p);
-      else if (hit.start) next = { ...item, firstLed: nearestCorner(item.points, p) };
+      else if (hit.start) next = startingAt(item, nearestCorner(item.points, p));
       else next = { ...item, points: moveHandle('matrix', item.points, hit.handle!, p) as [Pt, Pt] };
       change({ items: same(items, item.id, () => next) }, key);
     },
     end: () => {
       // a click on a corner makes it the start (SIM-16)
       if (dragged || hit.handle === null) return;
-      if (!isStrip(item)) change({ items: same(items, item.id, () => ({ ...item, firstLed: hit.handle! })) });
+      if (!isStrip(item)) change({ items: same(items, item.id, () => startingAt(item, hit.handle!)) });
       else if (item.sections[hit.section]!.shape === 'rect') change({ items: same(items, item.id, () => withStart(item, hit.handle!)) });
     },
   };

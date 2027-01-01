@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { importConfig } from '../../src/core/import';
-import { isStrip, LED_TYPES, pixelCount } from '../../src/core/model';
+import { isStrip, LED_TYPES, newMatrix, pixelCount, type Matrix } from '../../src/core/model';
 import { readProject, writeProject } from '../../src/core/project';
 import { engineConfig, outputs } from '../../src/core/wled';
 
@@ -75,10 +75,50 @@ describe('import of a WLED configuration (SIM-52)', () => {
     expect(importConfig(config([{ start: 0, len: 2, order: 1 }]), names)!.notes).toEqual(['extras']);
   });
 
-  it('adds the outputs as strips if the matrix is not a single panel on the first output', () => {
-    const cases = [[panel(), panel({ x: 32 })], [panel({ x: 1 })], [panel({ h: 1, w: 256 })], [panel({ h: 9 })], []];
+  const wirings = [0, 1, 2, 3].flatMap((first) =>
+    [false, true].flatMap((vertical) => [false, true].map((serpentine) => ({ first, vertical, serpentine }))),
+  );
+  it.each(wirings)('takes over several panels in any usual order: %o (SIM-07)', (wiring) => {
+    const m: Matrix = { ...newMatrix(1, 'M1', [[0, 0], [9, 9]]), cols: 8, rows: 4, firstLed: 3, panels: { across: 3, down: 2, ...wiring } }; // prettier-ignore
+    const { panels } = engineConfig([m])!;
+    const result = read([bus(0, 192), bus(192, 5)], { mpc: 6, panels })!;
+    expect(result.notes).toEqual([]);
+    expect(engineConfig(result.items)!.panels).toEqual(panels);
+    expect(result.items).toMatchObject([{ panels: { across: 3, down: 2 } }, { name: 'S2' }]);
+  });
+
+  it('takes over a matrix on several outputs (SIM-07)', () => {
+    const two = [panel(), panel({ x: 32 })];
+    const result = read([bus(0, 256, { pin: [4] }), bus(256, 256, { pin: [5] }), bus(512, 9)], { mpc: 2, panels: two })!;
+    expect(result.notes).toEqual([]);
+    expect(outputs(result.items).map((o) => [o.name, o.start, o.length, o.gpio])).toEqual([
+      ['M1 (1/2)', 0, 256, 4],
+      ['M1 (2/2)', 256, 256, 5],
+      ['S2', 512, 9, 16],
+    ]);
+    const other = [bus(256, 256, { type: 30 }), bus(256, 256, { order: 1 }), bus(257, 256), bus(256, 255)];
+    for (const second of other) expect(read([bus(0, 256), second], { mpc: 2, panels: two })!.notes).toContain('matrix');
+    expect(read([bus(0, 100), bus(100, 156)], { panels: [panel()] })!.notes).toEqual(['matrix']); // not whole rows
+  });
+
+  it('counts as many panels as WLED does (mpc)', () => {
+    expect(read([bus(0, 256)], { panels: [panel(), panel({ x: 32 })] })!.notes).toEqual([]);
+    expect(read([bus(0, 256)], { mpc: 2, panels: [panel()] })!.notes).toEqual([]);
+  });
+
+  it('adds the outputs as strips if the simulator cannot show the matrix', () => {
+    const cases = [
+      [panel(), panel({ x: 32 })], // more LEDs than the output
+      [panel({ w: 16 }), panel({ w: 16, x: 16, r: true })], // different wiring
+      [panel({ w: 16 }), panel({ w: 16, x: 17 })], // gap
+      [panel({ w: 16 }), panel({ w: 16 })], // same place
+      [panel({ x: 1 })],
+      [panel({ h: 1, w: 256 })],
+      [panel({ h: 9 })],
+      [],
+    ];
     for (const panels of cases) {
-      const result = read([bus(0, 256)], { panels })!;
+      const result = read([bus(0, 256)], { mpc: Math.max(1, panels.length), panels })!;
       expect(result.notes).toEqual(['matrix']);
       expect(result.items.every(isStrip)).toBe(true);
     }

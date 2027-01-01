@@ -52,15 +52,30 @@ export interface Strip extends Common {
   sections: Section[];
   perM: number;
 }
-/** Corners are numbered clockwise from the top left */
+/** Way of the data through a grid. Corners are numbered clockwise from the top left. */
+export interface Wiring {
+  first: number;
+  vertical: boolean;
+  serpentine: boolean;
+}
+/** Pins of one output */
+export type Pins = Pick<Common, 'gpio' | 'clockGpio'>;
+/** One or more equal panels next to each other that show one picture (SIM-07) */
 export interface Matrix extends Common {
   kind: 'matrix';
   points: [Pt, Pt];
+  /** size and wiring of each panel */
   cols: number;
   rows: number;
   firstLed: number;
   vertical: boolean;
   serpentine: boolean;
+  /** how many panels, and the way of the data from panel to panel */
+  panels: Wiring & { across: number; down: number };
+  /** number of outputs, if one is not enough for all pixels */
+  outputs: number;
+  /** pins from the second output on (the first are in gpio and clockGpio); may hold more than are in use */
+  moreOutputs: Pins[];
 }
 export type Item = Strip | Matrix;
 export interface Project {
@@ -96,6 +111,11 @@ export const ledType = (id: string): LedType => LED_TYPES.find((t) => t.id === i
 export const defaultDensity = (t: LedType): number => (t.perM.includes(60) || t.perM.length === 0 ? 60 : t.perM[0]!);
 
 export const isStrip = (i: Item): i is Strip => i.kind === 'strip';
+export const isMatrix = (i: Item): i is Matrix => i.kind === 'matrix';
+export const panelCount = (m: Matrix): number => m.panels.across * m.panels.down;
+/** Width and height of all panels together, in pixels */
+export const matrixSize = (m: Matrix): [number, number] => [m.cols * m.panels.across, m.rows * m.panels.down];
+const matrixPixels = (m: Matrix) => panelCount(m) * m.cols * m.rows;
 const round = (v: number, digits: number) => Number(v.toFixed(digits));
 
 export const totalLength = (s: Strip): number =>
@@ -104,14 +124,14 @@ export const totalLength = (s: Strip): number =>
     2,
   );
 /** Rounded up like in the Calculator (SIM-22) */
-export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : i.cols * i.rows);
+export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : matrixPixels(i));
 
 /** Pixels as counted by WLED, rounded up like in the Calculator */
 export const pixelCount = (i: Item): number =>
-  isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : i.cols * i.rows;
+  isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : matrixPixels(i);
 
 /** WLED has one 2D field in front, strips follow behind it */
-export const inWledOrder = (items: Item[]): Item[] => [...items.filter((i) => !isStrip(i)), ...items.filter(isStrip)];
+export const inWledOrder = (items: Item[]): Item[] => [...items.filter(isMatrix), ...items.filter(isStrip)];
 
 export const setRectSize = (s: Section, width: number, height: number): void => {
   s.width = width;
@@ -159,4 +179,9 @@ export const newMatrix = (id: number, name: string, points: [Pt, Pt]): Matrix =>
   firstLed: 0,
   vertical: false,
   serpentine: true,
+  panels: { across: 1, down: 1, first: 0, vertical: false, serpentine: true },
+  outputs: 1,
+  moreOutputs: [],
 });
+/** Corner of the drawing at which the data comes in: first panel and first LED (SIM-16) */
+export const startingAt = (m: Matrix, corner: number): Matrix => ({ ...m, firstLed: corner, panels: { ...m.panels, first: corner } });

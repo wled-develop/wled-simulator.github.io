@@ -184,6 +184,41 @@ test('export asks for what the simulator cannot know and shows the values for WL
   expect(preset.seg.slice(0, 4).map((s) => s.n)).toEqual(['Matrix', 'Fernseher', 'Deckenbogen', 'Sideboard']);
 });
 
+test('several panels and matrices, on several outputs (SIM-07)', async ({ page }) => {
+  const status = page.getByRole('status').first();
+  await area.part('Matrix').click();
+  await page.getByLabel('Panels nebeneinander').fill('2');
+  await expect(page.getByTestId('matrix-sum')).toContainText('2 Panels ergeben zusammen 32 × 16 = 512 Pixel');
+  await expect(status).toContainText('992');
+  await expect(page.getByTestId('panel-number')).toHaveText(['P0', 'P1']);
+  // a corner of the drawing: first panel and first LED
+  await area.click(1190, 480);
+  await expect(page.getByLabel('Erstes Panel')).toHaveValue('2');
+  await expect(page.getByLabel('Erste LED')).toHaveValue('2');
+
+  await area.tool('Matrix').click();
+  await area.drag([60, 560], [160, 660]);
+  await expect(area.selection).toHaveText('Matrix 5');
+  await page.getByLabel('Höhe (Pixel)').fill('8');
+  await page.getByLabel('Breite (Pixel)').fill('8');
+  await expect(status).toContainText(/1\.056/);
+  await expect.poll(async () => Math.max(...(await area.color(66, 566)))).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await page.getByLabel('Ausgänge für diese Matrix').first().fill('2');
+  await page.getByLabel('Ausgang 2: GPIO (Daten-Pin)').fill('5');
+  await expect(page.getByTestId('output').nth(1)).toContainText(/Matrix \(2\/2\).*Start256.*Length256.*Data GPIO5/);
+  await expect(page.getByTestId('output-line')).toHaveCount(3);
+  await expect(page.getByTestId('gap')).toContainText('40 × 16');
+  await expect(page.getByTestId('start-limit')).toHaveCount(0);
+  await expect(page.getByTestId('output').nth(3)).toContainText(/Fernseher.*Start640/);
+  await expect(page.getByTestId('panel-total')).toContainText('3');
+  await expect(page.getByTestId('matrix-values').first()).toContainText(/Panel 0: Offset X \/ Y16 \/ 0.*Panel 1: Offset X \/ Y0 \/ 0/);
+  await expect(page.getByTestId('matrix-values').nth(1)).toContainText('Panel 2: Offset X / Y32 / 0');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+});
+
 test('photo slider: middle is the unchanged photo, left pale, right dark (SIM-33)', async ({ page }) => {
   const slider = page.getByLabel(/Foto: links blass/);
   const corner = () => area.light.evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(5, 795, 1, 1).data]);

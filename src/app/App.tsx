@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NOTHING } from '../core/edit';
-import { matrixOf, totalPixels } from '../core/wled';
-import { MAX_PARTS, MAX_PIXELS } from '../engine/simulation';
+import { isStrip } from '../core/model';
+import { exceeded, MAX_FIELD, MAX_PANELS, MAX_PIXELS, totalPixels } from '../core/wled';
+import { MAX_PARTS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { AppFooter, AppHeader, pick, RainbowTitle, type Lang } from '../shared';
 import { ToolIcon } from './icons';
@@ -44,9 +45,8 @@ function Steps() {
 
 function Tools() {
   const { t } = useTranslation();
-  const { items, tool, setTool, select } = useApp();
+  const { tool, setTool, select } = useApp();
   const [failed, setFailed] = useState(false);
-  const hasMatrix = items.some((i) => i.kind === 'matrix');
   return (
     <div className="d-flex flex-wrap gap-1 mb-2" role="group" aria-label={t('tool.title')}>
       {TOOLS.map((name) => (
@@ -56,8 +56,7 @@ function Tools() {
           className={`btn btn-outline-primary sim-tool ${name === tool ? 'active' : ''}`}
           aria-pressed={name === tool}
           aria-label={t(`tool.${name}`)}
-          title={name === 'matrix' && hasMatrix ? t('tool.oneMatrix') : t(`tool.${name}`)}
-          disabled={name === 'matrix' && hasMatrix}
+          title={t(`tool.${name}`)}
           onClick={() => setTool(name)}
         >
           <ToolIcon tool={name} />
@@ -116,8 +115,9 @@ function Playback({ state }: { state: EngineState }) {
   const format = useNumber();
   const { items, running, photoLevel, glow, step, tool, append } = useApp();
   const pixels = totalPixels(items);
+  const limit = exceeded(items);
   let hint = `hint.${step}`;
-  if (step === 'export' && !matrixOf(items)) hint = 'hint.exportStrips';
+  if (step === 'export' && items.every(isStrip)) hint = 'hint.exportStrips';
   if (tool !== 'select') hint = append ? 'hint.append' : tool === 'line' || tool === 'arc' ? 'hint.snap' : 'hint.shape';
   if (tool === 'scale') hint = 'hint.scale';
   return (
@@ -161,7 +161,11 @@ function Playback({ state }: { state: EngineState }) {
           {state === 'ready' && t('engine.ready', { version: DEFAULT_VERSION, count: pixels, n: format(pixels) })}
         </span>
       </div>
-      {pixels > MAX_PIXELS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooMany', { max: format(MAX_PIXELS) })}</p>}
+      {limit && (
+        <p className="alert alert-danger py-2 mt-2 mb-0">
+          {t(`engine.limit.${limit}`, { max: format({ panels: MAX_PANELS, field: MAX_FIELD, pixels: MAX_PIXELS }[limit]) })}
+        </p>
+      )}
       {items.length > MAX_PARTS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooManyParts', { max: MAX_PARTS })}</p>}
       <p className="small text-body-secondary mt-2 mb-0 sim-hint">{t(hint)}</p>
     </>
