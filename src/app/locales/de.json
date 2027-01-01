@@ -32,7 +32,6 @@
     "picture": "Ansicht als Bild speichern",
     "removePhoto": "Eigenes Foto entfernen",
     "empty": "Leer neu beginnen",
-    "sample": "Beispiel laden",
     "note": "Ihr Projekt wird automatisch in diesem Browser gespeichert und nicht hochgeladen.",
     "notePhoto": "Ihr Projekt wird automatisch in diesem Browser gespeichert und nicht hochgeladen. Die Projektdatei enthält auch Ihr Foto.",
     "opened": "Projekt geöffnet. Mit „Rückgängig“ kommen Sie zum vorherigen zurück.",
@@ -76,7 +75,6 @@
     "label": "Zeichenfläche",
     "photo": "Eigenes Foto",
     "ownPhoto": "Ihr Foto",
-    "samplePhoto": "Beispielraum mit Fernseher und Sideboard",
     "photoLevel": "Foto: links blass, Mitte normal, rechts dunkel",
     "pale": "Foto blass",
     "dark": "dunkel",
@@ -119,11 +117,30 @@
     "strip": "Streifen {{n}}",
     "matrix": "Matrix {{n}}"
   },
-  "sample": {
-    "matrix": "Matrix",
-    "tv": "Fernseher",
-    "ceiling": "Deckenbogen",
-    "sideboard": "Sideboard"
+  "example": {
+    "title": "Beispiele",
+    "name": {
+      "living": "Wohnzimmer mit TV-Wand",
+      "stairs": "Treppe",
+      "roof": "Dachkante und Haustür",
+      "panels": "Matrix aus 4 Panels"
+    },
+    "picture": {
+      "living": "Beispielraum mit Fernseher und Sideboard",
+      "stairs": "Beispielbild: Treppe mit acht Stufen",
+      "roof": "Beispielbild: Haus am Abend mit Giebel, Tür und Fenster",
+      "panels": "Beispielbild: Matrix auf einem Schreibtisch"
+    },
+    "part": {
+      "matrix": "Matrix",
+      "tv": "Fernseher",
+      "ceiling": "Deckenbogen",
+      "sideboard": "Sideboard",
+      "steps": "Stufen",
+      "eaves": "Dachkante",
+      "garland": "Lichterkette",
+      "door": "Haustür"
+    }
   },
   "panel": {
     "parts": "Meine LEDs",
@@ -283,5 +300,13 @@
     "outputs": "Ausgänge für diese Matrix",
     "startLimit": "WLED nimmt auf dieser Seite nur Startwerte bis {{max}} an und lässt sich mit den Werten unten nicht speichern. Verwenden Sie gleich große Matrizen, dann entfallen die leeren Plätze, oder verkleinern Sie die Matrizen.",
     "segments": "Dieses Preset braucht {{count}} Segmente. Ein ESP8266 kann nur {{small}}. Weitere Segmente fehlen dort."
+  },
+  "supply": {
+    "title": "Netzteil und Sicherungen",
+    "text": "Der Calculator berechnet Strom, Netzteil, Kabel und Sicherungen, für jeden Streifen und jede Matrix einzeln. LED-Typ und LED-Zahl sind schon eingetragen. Soll ein Netzteil mehrere Teile versorgen, zählen Sie deren Ströme zusammen.",
+    "part": "{{name}}: {{leds}} LEDs berechnen",
+    "one": "Netzteil und Sicherungen berechnen",
+    "density": "(der Calculator rechnet dabei mit {{density}} statt {{own}} LEDs/m)",
+    "densityMatrix": "(der Calculator setzt dabei {{density}} LEDs/m an, das ist die vorsichtige Annahme)"
   }
 }

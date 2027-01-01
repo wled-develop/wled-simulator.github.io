@@ -1,0 +1,69 @@
+{
+  "_comment": "Product hints in step 3 (SIM-75). A hint is shown only if all its conditions fit the drawing. Facts only from the shop pages (read on 2027-01-01). types: LED types the shop names, every strip must have one of them. oneVoltage: a controller has one power path. currentMax: ampere at full brightness, all channels. outputsMax: number of data and clock lines. The shop does not state the outputs of the V43 (2 follow from the supported APA102), nor types and current of the mini: there the values of the V43 are used. Set enabled to false to hide a hint.",
+  "label": {
+    "de": "Passende Controller aus dem MyHome-Control Shop",
+    "en": "Matching controllers from the MyHome-Control shop"
+  },
+  "types": [
+    "ws2812b-5v",
+    "ws2812b-eco-5v",
+    "ws2812-mini-5v",
+    "ws2813-5v",
+    "ws2815-12v",
+    "ws2815-eco-12v",
+    "sk6812-rgbw-5v",
+    "sk6812-rgbw-12v",
+    "apa102-5v",
+    "ws2811-12v",
+    "ws2811-24v",
+    "string-ws2811-5v",
+    "string-ws2811-12v",
+    "neon-ws2811-5v",
+    "ws2814-rgbw-12v",
+    "ws2814-rgbw-24v",
+    "cob-rgb-12v",
+    "cob-rgb-24v",
+    "fcob-rgb-5v",
+    "ws2805-rgbcct-12v",
+    "ws2805-rgbcct-24v",
+    "apa106-5v"
+  ],
+  "products": [
+    {
+      "id": "controller-v43",
+      "enabled": true,
+      "url": "https://shop.myhome-control.de/ABC-WLED-Controller-5-24-V",
+      "name": {
+        "de": "ABC! WLED Controller (5–24 V)",
+        "en": "ABC! WLED controller (5–24 V)"
+      },
+      "text": {
+        "de": "Fertiger Controller mit Sicherung im Leistungspfad und Pegelwandler, Leistungspfad bis 13 A.",
+        "en": "Ready-made controller with a fuse in the power path and a level shifter, power path up to 13 A."
+      },
+      "when": {
+        "oneVoltage": true,
+        "currentMax": 13,
+        "outputsMax": 2
+      }
+    },
+    {
+      "id": "controller-mini",
+      "enabled": true,
+      "url": "https://shop.myhome-control.de/ABC-WLED-Controller-Board-mini",
+      "name": {
+        "de": "ABC! WLED Controller mini (5–24 V)",
+        "en": "ABC! WLED controller mini (5–24 V)"
+      },
+      "text": {
+        "de": "Kleiner Controller mit Pegelwandler und 4 Ausgängen; die Anschlüsse löten Sie selbst an.",
+        "en": "Small controller with a level shifter and 4 outputs; you solder the connections yourself."
+      },
+      "when": {
+        "oneVoltage": true,
+        "currentMax": 13,
+        "outputsMax": 4
+      }
+    }
+  ]
+}

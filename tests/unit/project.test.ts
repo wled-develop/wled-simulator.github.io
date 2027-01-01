@@ -10,6 +10,7 @@ const saved: SavedProject = {
   photoLevel: -20,
   glow: 60,
   photo: 'data:image/jpeg;base64,/9j/AA==',
+  scene: 'stairs',
   scale: { points: [[1, 2], [101, 2]], length: 1.5 }, // prettier-ignore
   importNotes: ['order'],
 };
@@ -22,6 +23,9 @@ const changed = (change: (file: Raw & { items: Raw[] }) => void) => {
 };
 
 describe('project file (SIM-60)', () => {
+  it('takes the living room if the background picture is missing or unknown', () => {
+    for (const scene of [undefined, 'moon']) expect(changed((f) => (f.scene = scene))).toMatchObject({ project: { scene: 'living' } });
+  });
   it('gives back exactly what was saved, and names format and WLED version', () => {
     const json = writeProject(saved, '16.1.0');
     expect(JSON.parse(json)).toMatchObject({ app: 'wled-simulator', format: FORMAT, wled: '16.1.0' });

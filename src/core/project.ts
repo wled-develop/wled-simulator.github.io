@@ -1,3 +1,4 @@
+import { isScene, type Scene } from './examples';
 import { IMPORT_NOTES, type ImportNote } from './import';
 import { MAX_OUTPUTS, MAX_PANELS } from './wled';
 import { followScale, MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
@@ -26,8 +27,9 @@ const APP = 'wled-simulator';
 export interface SavedProject extends Project {
   photoLevel: number;
   glow: number;
-  /** the visitor's own photo as data URL; null = sample room */
+  /** the visitor's own photo as data URL; null = picture of the example */
   photo: string | null;
+  scene: Scene;
   scale: Scale | null;
   /** what an import from WLED could not take over (SIM-53) */
   importNotes: ImportNote[];
@@ -182,8 +184,8 @@ function item(v: unknown, index: number): Item {
 }
 
 export function writeProject(p: SavedProject, wled: string): string {
-  const { items, brightness, photoLevel, glow, photo, scale, importNotes } = p;
-  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo, scale, importNotes });
+  const { items, brightness, photoLevel, glow, photo, scene, scale, importNotes } = p;
+  return JSON.stringify({ app: APP, format: FORMAT, wled, items, brightness, photoLevel, glow, photo, scene, scale, importNotes });
 }
 
 export function readProject(json: string): ReadResult {
@@ -200,6 +202,7 @@ export function readProject(json: string): ReadResult {
         photoLevel: number(p.photoLevel, -100, 100),
         glow: number(p.glow, 0, 100),
         photo: p.photo === null ? null : text(p.photo, PHOTO),
+        scene: isScene(p.scene) ? p.scene : 'living', // only the background, never a reason to refuse a file
         scale: known,
         importNotes: p.importNotes === undefined ? [] : list(p.importNotes, 0, IMPORT_NOTES.length).map((n) => oneOf(n, IMPORT_NOTES)),
       },

@@ -13,6 +13,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 30.8,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -36,6 +37,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 29.5,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -59,6 +61,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 31.7,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -82,6 +85,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 30,
+    "maxPower150": 36.5,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -105,6 +109,7 @@
     "group": 1,
     "perM": [30, 60],
     "wledType": 22,
+    "maxPower150": 30.5,
     "look": {
       "pcb": "white",
       "widthMm": 4,
@@ -128,6 +133,7 @@
     "group": 1,
     "perM": [30, 60, 144],
     "wledType": 51,
+    "maxPower150": 46.6,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -151,6 +157,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 23.6,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -174,6 +181,7 @@
     "group": 1,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 21.4,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -197,6 +205,7 @@
     "group": 3,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 22,
+    "maxPower150": 24.4,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -220,6 +229,7 @@
     "group": 3,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 30,
+    "maxPower150": 26.9,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -243,6 +253,7 @@
     "group": 3,
     "perM": [30, 60, 72, 96, 144],
     "wledType": 30,
+    "maxPower150": 42.7,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -266,6 +277,7 @@
     "group": 6,
     "perM": [30, 60, 72, 84, 96, 144],
     "wledType": 22,
+    "maxPower150": 32.5,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -289,6 +301,7 @@
     "group": 6,
     "perM": [30, 60, 72, 84, 96, 144],
     "wledType": 30,
+    "maxPower150": 40.5,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -312,6 +325,7 @@
     "group": 12,
     "perM": [240],
     "wledType": 22,
+    "maxPower150": 7.6,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -335,6 +349,7 @@
     "group": 12,
     "perM": [240],
     "wledType": 22,
+    "maxPower150": 14.72,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -358,6 +373,7 @@
     "group": 14,
     "perM": [196],
     "wledType": 30,
+    "maxPower150": 17.75,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -380,7 +396,8 @@
     "clock": false,
     "group": 1,
     "perM": [10],
-    "wledType": 22
+    "wledType": 22,
+    "maxPower150": 25
   },
   {
     "id": "string-ws2811-12v",
@@ -395,7 +412,8 @@
     "clock": false,
     "group": 1,
     "perM": [10],
-    "wledType": 22
+    "wledType": 22,
+    "maxPower150": 25
   },
   {
     "id": "neon-ws2811-5v",
@@ -410,7 +428,8 @@
     "clock": false,
     "group": 1,
     "perM": [50],
-    "wledType": 22
+    "wledType": 22,
+    "maxPower150": 13.5
   },
   {
     "id": "ws2805-rgbcct-12v",
@@ -426,6 +445,7 @@
     "group": 3,
     "perM": [30, 60],
     "wledType": 32,
+    "maxPower150": 41,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -449,6 +469,7 @@
     "group": 6,
     "perM": [30, 60, 84],
     "wledType": 32,
+    "maxPower150": 41,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -471,7 +492,8 @@
     "clock": false,
     "group": 1,
     "perM": [],
-    "wledType": 27
+    "wledType": 27,
+    "maxPower150": 34
   },
   {
     "id": "sk9822-5v",
@@ -487,6 +509,7 @@
     "group": 1,
     "perM": [30, 60, 144],
     "wledType": 51,
+    "maxPower150": 48.5,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -510,6 +533,7 @@
     "group": 3,
     "perM": [30, 60, 72, 96],
     "wledType": 22,
+    "maxPower150": 33,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -533,6 +557,7 @@
     "group": 3,
     "perM": [30, 60, 96],
     "wledType": 31,
+    "maxPower150": 61.8,
     "look": {
       "pcb": "white",
       "widthMm": 10,
@@ -555,7 +580,8 @@
     "clock": false,
     "group": 3,
     "perM": [],
-    "wledType": 22
+    "wledType": 22,
+    "maxPower150": 33
   },
   {
     "id": "fcob-rgb-5v",
@@ -571,6 +597,7 @@
     "group": 1,
     "perM": [240],
     "wledType": 22,
+    "maxPower150": 14.7,
     "look": {
       "pcb": "white",
       "widthMm": 10,

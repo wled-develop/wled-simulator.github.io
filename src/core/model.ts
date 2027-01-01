@@ -116,6 +116,8 @@ export interface LedType {
   group: number;
   perM: number[];
   wledType: number;
+  /** watts of 150 LEDs with all channels at full brightness */
+  maxPower150: number;
   look?: StripDrawing;
 }
 export const LED_TYPES = types as LedType[];
