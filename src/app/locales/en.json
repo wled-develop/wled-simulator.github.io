@@ -203,13 +203,14 @@
   },
   "strip": {
     "density": "LEDs per metre",
+    "blocks": "Blocks per metre",
     "group": "LEDs per pixel",
     "sections": "Sections (in data direction)",
     "join": "Connect with another strip",
     "joinOne": "Append {{name}}",
     "joinOther": "{{name}} (different LED type or density)",
     "sum": "{{length}} m in total, {{leds}} LEDs. WLED controls {{pixels}} pixels as one strip.",
-    "together": "{{group}} LEDs at a time light up together.",
+    "together": "{{group}} LEDs at a time light up together, that is {{n}} pixels per metre.",
     "turn": "Reverse direction",
     "flip": "Data start at the other end",
     "corner": "Add corner",
@@ -240,6 +241,7 @@
   "matrix": {
     "cols": "Width (pixels)",
     "rows": "Height (pixels)",
+    "leds": "{{pixels}} pixels with {{group}} LEDs each are {{leds}} LEDs. The Calculator uses this number.",
     "wiring": "Wiring",
     "wiringHint": "Does not change the effect. WLED needs this so that the picture is the right way round on the device.",
     "first": "First LED",

@@ -17,6 +17,7 @@ import {
 import { along, dist, firstPoint, lastPoint, matrixLeds, outline, path, sectionLeds, startAt } from '../../src/core/geometry';
 import { housingReach, housings, pixelSpots, type Housing } from '../../src/core/leds';
 import {
+  blockSize,
   defaultDensity,
   inWledOrder,
   LED_TYPES,
@@ -26,6 +27,7 @@ import {
   newSection,
   newStrip,
   pixelCount,
+  pixelsPerM,
   setRectSize,
   type Matrix,
   type Pt,
@@ -155,6 +157,39 @@ describe('LEDs in housings', () => {
     expect(open.map((t) => [t.id, defaultDensity(t)])).toEqual([['apa106-5v', 10], ['pixel-ws2818-12v', 30]]); // prettier-ignore
     expect(LED_TYPES.filter((t) => t.perM.length).every((t) => t.perM.includes(defaultDensity(t)))).toBe(true);
     expect(defaultDensity({ ...open[0]!, form: 'strip' })).toBe(60);
+  });
+});
+
+describe('density, LED type and LEDs per pixel', () => {
+  const of = (t: (typeof LED_TYPES)[number], perM: number, metres = 1): Strip => ({
+    ...newStrip(1, 'A', [line([0, 0], [500, 0], metres)]),
+    ...{ type: t.id, perM, group: t.group },
+  });
+
+  it('fit together for every type: whole pixels per metre, and as many drawn as WLED controls', () => {
+    for (const t of LED_TYPES)
+      for (const perM of t.perM.length ? t.perM : [defaultDensity(t)]) {
+        const s = of(t, perM);
+        const name = `${t.id} ${perM}`;
+        expect([ledCount(s), pixelCount(s), pixelsPerM(s)], name).toEqual([perM, perM / t.group, perM / t.group]);
+        expect(pixelSpots([s]), name).toHaveLength(perM / t.group);
+      }
+  });
+
+  it('counts sealed blocks as the visitor does: 5 per metre are 5 pixels with 15 LEDs', () => {
+    const t = ledType('pixel-ws2818-12v');
+    const s = of(t, 5 * blockSize(t)!);
+    expect([pixelCount(s), ledCount(s), housings(s, 'pixel').bodies.length]).toEqual([5, 15, 5]);
+    const longer = of(t, 15, 1.1); // 5.5 blocks
+    expect([pixelCount(longer), ledCount(longer)]).toEqual([6, 18]);
+    expect(LED_TYPES.filter((x) => blockSize(x)).map((x) => x.id)).toEqual(['pixel-ws2818-12v']);
+    expect(t.perM).toEqual([]); // densities of the Calculator would be in LEDs, the field is in blocks
+  });
+
+  it('counts all LEDs of a matrix, not only its pixels: current and power depend on it', () => {
+    const m = newMatrix(1, 'M', [[0, 0], [100, 100]]); // prettier-ignore
+    expect([pixelCount(m), ledCount(m)]).toEqual([256, 256]);
+    expect([pixelCount({ ...m, type: 'ws2811-12v' }), ledCount({ ...m, type: 'ws2811-12v' })]).toEqual([256, 768]);
   });
 });
 

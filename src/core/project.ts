@@ -4,9 +4,12 @@ import { MAX_OUTPUTS, MAX_PANELS } from './wled';
 import { followScale, MAX_LENGTH, MIN_LENGTH, type Scale } from './scale';
 import {
   LED_TYPES,
+  ledType,
+  MAX_PER_M,
   newMatrix,
   SETTING_KEYS,
   SHAPES,
+  wholeBlocks,
   type Item,
   type Look,
   type Matrix,
@@ -161,7 +164,7 @@ function item(v: unknown, index: number): Item {
       ...common,
       kind: 'strip',
       sections,
-      perM: integer(i.perM, 1, 2000),
+      perM: wholeBlocks(ledType(common.type), integer(i.perM, 1, MAX_PER_M)),
       segments: i.segments === undefined ? [] : segments(i.segments, sections.length), // files up to format 2 have none
     } satisfies Strip;
   }
