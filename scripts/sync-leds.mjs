@@ -46,6 +46,8 @@ const types = JSON.parse(readFileSync(SOURCE, 'utf8')).leds.map((l) => {
     group,
     perM: l.densities.map((d) => d.ledsPerM),
     wledType,
+    // all channels at full brightness, for 150 LEDs as in the Calculator
+    maxPower150: Math.max(l.powerPer150.rgb, l.powerPer150.rgbw),
     ...(l.look ? { look: l.look } : {}),
   };
 });

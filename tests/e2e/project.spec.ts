@@ -143,6 +143,12 @@ test('hands LED type and number over to the Calculator and names matching contro
   await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
   await expect(page.getByTestId('calculator')).toHaveAttribute('href', target);
   await expect(page.getByTestId('products').getByRole('link')).toHaveCount(2);
+  // far more than the 13 A of these controllers
+  await choose(page, 'Matrix aus 4 Panels', 'examples');
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await expect(page.getByTestId('calculator')).toHaveAttribute('href', /n=1024&d=30/);
+  await expect(page.getByText('setzt dabei 30 LEDs/m an')).toBeVisible();
+  await expect(page.getByTestId('products')).toHaveCount(0);
 });
 
 test('a file with too many segments does not lock the page, not even after a reload', async ({ page }) => {

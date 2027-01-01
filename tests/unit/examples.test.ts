@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { calculatorDensity, calculatorUrl } from '../../src/core/calculator';
 import { exampleItems, SCENES } from '../../src/core/examples';
 import { AREA, LED_TYPES, ledCount, ledType, newMatrix, newStrip, newSection, type Strip } from '../../src/core/model';
-import { PRODUCTS, productHints } from '../../src/core/products';
+import { maxCurrent, PRODUCTS, productHints } from '../../src/core/products';
 import { exceeded, openPoints } from '../../src/core/wled';
 import { Simulation } from '../../src/engine/simulation';
 import de from '../../src/app/locales/de.json';
@@ -37,6 +37,7 @@ describe.each(SCENES)('example %s (SIM-71)', (scene) => {
     const all = items(scene);
     expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
     for (const i of all) {
+      expect(i.settings).not.toHaveProperty('sx'); // otherwise the page takes the settings as complete and shows 0 for the others
       expect(Object.keys(de.example.part)).toContain(i.name);
       const { perM, group } = ledType(i.type);
       if (i.kind === 'strip') {
@@ -69,7 +70,7 @@ describe('Calculator link (SIM-74)', () => {
 
   it('contains type, number of LEDs, density and language', () => {
     expect(url(strip('ws2815-12v', 60))).toBe('https://wled-calculator.github.io/?led=ws2815-12v&n=120&d=60&lang=en');
-    expect(url(matrix)).toBe('https://wled-calculator.github.io/?led=ws2812b-5v&n=256&lang=en');
+    expect(url(matrix)).toBe('https://wled-calculator.github.io/?led=ws2812b-5v&n=256&d=30&lang=en');
   });
   it('takes the next smaller density if the Calculator does not know the own one', () => {
     expect(calculatorDensity(strip('ws2815-12v', 100))).toBe(96);
@@ -94,21 +95,31 @@ describe('Calculator link (SIM-74)', () => {
 
 describe('product hints (SIM-75)', () => {
   const ids = (...a: Parameters<typeof productHints>) => productHints(...a).map((p) => p.id);
+  const plain = strip('ws2812b-5v', 60);
+  const both = ['controller-v43', 'controller-mini'];
 
-  it('only knows existing LED types and links to the shop', () => {
+  it('only knows existing LED types and conditions, and links to the shop', () => {
+    for (const id of PRODUCTS.types) expect(LED_TYPES.map((t) => t.id)).toContain(id);
     for (const p of PRODUCTS.products) {
       expect(p.url).toMatch(/^https:\/\/shop\.myhome-control\.de\//);
-      for (const id of p.when.typesAll ?? []) expect(LED_TYPES.map((t) => t.id)).toContain(id);
+      expect(Object.keys(p.when).sort()).toEqual(['currentMax', 'oneVoltage', 'outputsMax']);
     }
   });
-  it('fits the drawing', () => {
-    const plain = strip('ws2812b-5v', 60);
+  it('needs LED types named by the shop, one voltage and few enough outputs', () => {
     expect(ids([])).toEqual([]);
-    expect(ids([plain])).toEqual(['controller-v43', 'controller-mini']);
-    expect(ids([plain, strip('tm1814-rgbw-12v', 60)])).toEqual(['controller-mini']);
-    expect(ids(Array.from({ length: 5 }, () => plain))).toEqual(['controller-v43']);
+    expect(ids([plain])).toEqual(both);
+    expect(ids([plain, strip('tm1814-rgbw-12v', 60)])).toEqual([]);
+    expect(ids([plain, strip('ws2815-12v', 60)])).toEqual([]);
+    expect(ids(Array.from({ length: 3 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual(['controller-mini']);
+    expect(ids(Array.from({ length: 5 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual([]);
     // a clock line needs an output of its own
-    expect(ids(Array.from({ length: 3 }, () => strip('apa102-5v', 60)))).toEqual(['controller-v43']);
+    expect(ids([strip('apa102-5v', 60, 0.5), strip('apa102-5v', 60, 0.5)])).toEqual(['controller-mini']);
     expect(ids([plain], [{ ...PRODUCTS.products[0]!, enabled: false }])).toEqual([]);
+  });
+  it('shows nothing above 13 A, like the Calculator', () => {
+    expect(maxCurrent([plain])).toBeCloseTo((30.8 / 150 / 5) * 120, 5);
+    expect(ids([strip('ws2812b-5v', 60, 5.2)])).toEqual(both); // 12.8 A
+    expect(ids([strip('ws2812b-5v', 60, 5.4)])).toEqual([]); // 13.3 A
+    expect(ids(items('panels'))).toEqual([]); // 42 A
   });
 });

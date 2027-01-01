@@ -22,12 +22,20 @@ beforeEach(() =>
     future: [],
     lastKey: null,
     photo: null,
+    scene: 'living',
     scale: null,
     selection: { ids: [], section: null },
   }),
 );
 
 describe('undo and redo (SIM-09, SIM-12)', () => {
+  it('brings back the background picture of the example (SIM-71)', () => {
+    app().change({ items: [strip(2)], scene: 'roof' });
+    app().undo();
+    expect(app().scene).toBe('living');
+    app().redo();
+    expect(app().scene).toBe('roof');
+  });
   it('goes back and forth; a new change ends "redo"', () => {
     app().change({ items: [...app().items, strip(2)] });
     app().select({ ids: [2], section: null });

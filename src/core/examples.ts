@@ -30,7 +30,7 @@ export function exampleItems(scene: Scene, name: (key: string) => string): Item[
       return sampleItems({ matrix: name('matrix'), tv: name('tv'), ceiling: name('ceiling'), sideboard: name('sideboard') });
     case 'stairs': {
       const steps = Array.from({ length: STEPS }, (_, k) => line(step(k), 0.9));
-      const look: Partial<Strip> = { effect: 3, settings: { sx: 110 }, colors: ['#ffa040', '#000000', '#0040ff'] }; // Wipe
+      const look: Partial<Strip> = { effect: 3, colors: ['#ffa040', '#000000', '#0040ff'] }; // Wipe
       return [strip(1, 'steps', steps, { type: 'cob-rgb-24v', perM: 240, group: 12, ...look })];
     }
     case 'roof': {

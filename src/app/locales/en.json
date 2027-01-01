@@ -303,9 +303,10 @@
   },
   "supply": {
     "title": "Power supply and fuses",
-    "text": "The Calculator works out current, power supply, wires and fuses. LED type and number of LEDs are already filled in; each strip and each matrix is calculated separately:",
+    "text": "The Calculator works out current, power supply, wires and fuses, separately for each strip and each matrix. LED type and number of LEDs are already filled in. If one power supply is to feed several parts, add up their currents.",
     "part": "Calculate {{name}}: {{leds}} LEDs",
     "one": "Calculate power supply and fuses",
-    "density": "(the Calculator uses {{density}} instead of {{own}} LEDs/m)"
+    "density": "(the Calculator uses {{density}} instead of {{own}} LEDs/m)",
+    "densityMatrix": "(the Calculator assumes {{density}} LEDs/m here, which is the cautious choice)"
   }
 }

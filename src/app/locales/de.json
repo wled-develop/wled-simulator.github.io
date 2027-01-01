@@ -303,9 +303,10 @@
   },
   "supply": {
     "title": "Netzteil und Sicherungen",
-    "text": "Der Calculator berechnet Strom, Netzteil, Kabel und Sicherungen. LED-Typ und LED-Zahl sind schon eingetragen, jeder Streifen und jede Matrix wird einzeln berechnet:",
+    "text": "Der Calculator berechnet Strom, Netzteil, Kabel und Sicherungen, für jeden Streifen und jede Matrix einzeln. LED-Typ und LED-Zahl sind schon eingetragen. Soll ein Netzteil mehrere Teile versorgen, zählen Sie deren Ströme zusammen.",
     "part": "{{name}}: {{leds}} LEDs berechnen",
     "one": "Netzteil und Sicherungen berechnen",
-    "density": "(der Calculator rechnet dabei mit {{density}} statt {{own}} LEDs/m)"
+    "density": "(der Calculator rechnet dabei mit {{density}} statt {{own}} LEDs/m)",
+    "densityMatrix": "(der Calculator setzt dabei {{density}} LEDs/m an, das ist die vorsichtige Annahme)"
   }
 }
