@@ -113,7 +113,7 @@ function Tools() {
 function Playback({ state }: { state: EngineState }) {
   const { t } = useTranslation();
   const format = useNumber();
-  const { items, running, play, flashing, flashStopped, photoLevel, glow, step, tool, append } = useApp();
+  const { items, running, checking, play, flashing, flashStopped, photoLevel, glow, step, tool, append } = useApp();
   const pixels = totalPixels(items);
   const limit = exceeded(items);
   let hint = `hint.${step}`;
@@ -158,6 +158,7 @@ function Playback({ state }: { state: EngineState }) {
         <span className="small text-body-secondary ms-auto" role="status">
           {state === 'loading' && t('engine.loading')}
           {state === 'error' && t('engine.error')}
+          {checking && `${t('flash.checking')} · `}
           {state === 'ready' && t('engine.ready', { version: DEFAULT_VERSION, count: pixels, n: format(pixels) })}
         </span>
       </div>

@@ -90,7 +90,8 @@
   "flash": {
     "title": "Warning, rapid flashing:",
     "text": "This can trigger seizures in people with photosensitive epilepsy, here and on the real LEDs. A lower speed often helps.",
-    "paused": "That is why the simulation is paused. “Play” starts it anyway."
+    "paused": "That is why the simulation is paused. “Play” starts it anyway.",
+    "checking": "Checking effects for rapid flashing …"
   },
   "bar": {
     "title": "Edit",

@@ -42,6 +42,8 @@ interface AppState extends Snapshot {
   running: boolean;
   /** segments that flash quickly (SIM-76) */
   flashing: Flashing[];
+  /** looking for flashes takes longer */
+  checking: boolean;
   /** effects the visitor has started in spite of the warning */
   flashAccepted: string[];
   /** the warning has paused the simulation */
@@ -97,6 +99,7 @@ export const useApp = create<AppState>()((set, get) => ({
   append: false,
   running: true,
   flashing: [],
+  checking: false,
   flashAccepted: [],
   flashStopped: false,
   photo: null,

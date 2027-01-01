@@ -90,7 +90,8 @@
   "flash": {
     "title": "Achtung, schnelles Blitzen:",
     "text": "Das kann bei Menschen mit fotosensibler Epilepsie Anfälle auslösen, hier und an den echten LEDs. Oft hilft eine niedrigere Geschwindigkeit.",
-    "paused": "Die Simulation ist deshalb angehalten. Mit „Abspielen“ starten Sie sie trotzdem."
+    "paused": "Die Simulation ist deshalb angehalten. Mit „Abspielen“ starten Sie sie trotzdem.",
+    "checking": "Effekte werden auf schnelles Blitzen geprüft …"
   },
   "bar": {
     "title": "Bearbeiten",

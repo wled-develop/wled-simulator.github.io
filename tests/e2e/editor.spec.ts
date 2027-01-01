@@ -218,6 +218,13 @@ test('an effect that flashes quickly is stopped with a warning until the visitor
   await page.getByRole('slider', { name: /Geschwindigkeit/ }).fill('255');
   await expect(warning).toContainText('Sideboard: Strobe');
   await expect(warning).toContainText('angehalten');
+  // steady light while the slider is moved on
+  const seen = new Set<string>();
+  for (let v = 254; v > 244; v--) {
+    await page.getByRole('slider', { name: /Geschwindigkeit/ }).fill(String(v));
+    seen.add((await area.color(300, 650)).join());
+  }
+  expect([...seen]).toHaveLength(1);
   await play.click();
   await expect(pause).toBeVisible();
   await expect(warning).toContainText('Sideboard: Strobe');
