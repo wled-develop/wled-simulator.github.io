@@ -164,6 +164,7 @@ function item(v: unknown, index: number): Item {
       ...common,
       kind: 'strip',
       sections,
+      group: ledType(common.type).group, // older projects may have another number (SIM-24)
       perM: wholeBlocks(ledType(common.type), integer(i.perM, 1, MAX_PER_M)),
       segments: i.segments === undefined ? [] : segments(i.segments, sections.length), // files up to format 2 have none
     } satisfies Strip;

@@ -95,14 +95,14 @@ test('LED type: list with drawings, search and keyboard (SIM-20)', async ({ page
   await expect(list).toHaveCount(0);
   await expect(picker).toBeFocused();
   await expect(picker).toContainText('WS2811 · 24 V');
-  await expect(page.getByLabel('LEDs je Pixel')).toHaveValue('6');
+  await expect(page.getByTestId('sum')).toContainText('Je 6 LEDs leuchten gemeinsam');
   // the same type again keeps the visitor's own values
-  await page.getByLabel('LEDs je Pixel').fill('3');
+  await page.getByLabel('LEDs pro Meter').fill('84');
   await picker.click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('LEDs je Pixel')).toHaveValue('3');
+  await expect(page.getByLabel('LEDs pro Meter')).toHaveValue('84');
   // leaving with Tab closes the list
   await picker.click();
   await page.keyboard.press('Tab');
@@ -126,4 +126,14 @@ test('pixel chain: blocks per metre are entered, each one is a pixel', async ({ 
   await page.getByLabel(/Länge in m/).fill('1');
   await expect(page.getByTestId('sum')).toContainText('1 m, 15 LEDs. WLED steuert 5 Pixel');
   await expect(page.getByTestId('sum')).toContainText('5 Pixel pro Meter');
+  // the LED type decides on the LEDs per pixel (SIM-24)
+  await expect(page.getByLabel(/LEDs je Pixel/)).toHaveCount(0);
+  const picker = page.getByRole('button', { name: /LED-Typ/ });
+  await picker.click();
+  await page.getByRole('option', { name: /Lichterkette.*12 V/ }).click();
+  await expect(page.getByTestId('sum')).toContainText('10 LEDs. WLED steuert 10 Pixel');
+  await picker.click();
+  await page.keyboard.type('ws2811 24');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('sum')).toContainText('Je 6 LEDs leuchten gemeinsam');
 });
