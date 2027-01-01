@@ -18,7 +18,7 @@ const privacyAddendum: LocalizedText = {
 
 export const site: SiteConfig = {
   tool: 'simulator',
-  title: { de: 'WLED Simulator', en: 'WLED Simulator' },
+  title: { de: 'WLED Effekt-Simulator', en: 'WLED Effect Simulator' },
   languages: ['de', 'en'],
   legal: { privacyAddendum },
   // switched on with the go-live (step S8)
@@ -40,4 +40,11 @@ export const titleColors = [
   'darkgreen',
   'crimson',
   'magenta',
+  'seagreen',
+  'orangered',
+  'blue',
+  'deeppink',
+  'darkgreen',
+  'violet',
+  'mediumblue',
 ] as const;

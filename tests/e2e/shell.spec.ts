@@ -7,7 +7,9 @@ for (const lang of ['de', 'en'] as const) {
       await page.addInitScript((t) => localStorage.setItem('wled-theme', t), theme);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/?lang=${lang}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'WLED Simulator' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { level: 1, name: lang === 'de' ? 'WLED Effekt-Simulator' : 'WLED Effect Simulator' }),
+      ).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-bs-theme', theme);
       await expect(page.getByRole('status').first()).toContainText('736');
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
