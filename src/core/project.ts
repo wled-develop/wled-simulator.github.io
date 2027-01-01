@@ -7,17 +7,19 @@ import {
   SETTING_KEYS,
   SHAPES,
   type Item,
+  type Look,
   type Matrix,
   type Pins,
   type Project,
   type Pt,
   type Section,
+  type Segment,
   type Settings,
   type Strip,
 } from './model';
 
 /** Raise it when an older page could no longer read the file correctly */
-export const FORMAT = 2; // 2: several matrices, panels and outputs
+export const FORMAT = 3; // 2: several matrices, panels and outputs; 3: segments
 const APP = 'wled-simulator';
 
 /** Everything a visitor can save (SIM-60) */
@@ -115,10 +117,29 @@ function panels(v: unknown): Matrix['panels'] {
   return { across, down, first: integer(p.first, 0, 3), vertical: flag(p.vertical), serpentine: flag(p.serpentine) };
 }
 
+function look(i: Raw): Look {
+  const [c1, c2, c3] = list(i.colors, 3, 3).map((c) => text(c, /^#[0-9a-f]{6}$/i));
+  return {
+    effect: integer(i.effect, 0, 255),
+    settings: settings(i.settings),
+    reverse: flag(i.reverse),
+    colors: [c1!, c2!, c3!],
+  };
+}
+function segments(v: unknown, sections: number): Segment[] {
+  let before = 0;
+  return list(v, 0, 1000).map((entry) => {
+    const s = object(entry);
+    const from = number(s.from, before, sections);
+    if (from === before || from === sections) throw new Invalid();
+    before = from;
+    return { ...look(s), from };
+  });
+}
+
 /** Takes over known fields only, so nothing else from the file gets into the page (SIM-54) */
 function item(v: unknown, index: number): Item {
   const i = object(v);
-  const [c1, c2, c3] = list(i.colors, 3, 3).map((c) => text(c, /^#[0-9a-f]{6}$/i));
   const common = {
     id: index + 1,
     name: text(i.name, /^[^]{0,500}$/),
@@ -126,17 +147,22 @@ function item(v: unknown, index: number): Item {
       i.type,
       LED_TYPES.map((t) => t.id),
     ),
-    effect: integer(i.effect, 0, 255),
-    settings: settings(i.settings),
-    reverse: flag(i.reverse),
-    colors: [c1, c2, c3] as [string, string, string],
+    ...look(i),
     gpio: pin(i.gpio),
     clockGpio: pin(i.clockGpio),
     colorOrder: text(i.colorOrder, /^(?!.*(.).*\1)[RGB]{3}$/),
     group: integer(i.group, 1, 100),
   };
-  if (oneOf(i.kind, ['strip', 'matrix']) === 'strip')
-    return { ...common, kind: 'strip', sections: list(i.sections, 1, 500).map(section), perM: integer(i.perM, 1, 2000) } satisfies Strip;
+  if (oneOf(i.kind, ['strip', 'matrix']) === 'strip') {
+    const sections = list(i.sections, 1, 500).map(section);
+    return {
+      ...common,
+      kind: 'strip',
+      sections,
+      perM: integer(i.perM, 1, 2000),
+      segments: i.segments === undefined ? [] : segments(i.segments, sections.length), // files up to format 2 have none
+    } satisfies Strip;
+  }
   const [a, b] = list(i.points, 2, 2).map(point);
   const more = i.moreOutputs === undefined ? [] : list(i.moreOutputs, 0, MAX_OUTPUTS - 1).map(pins);
   return {

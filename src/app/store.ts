@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { NOTHING, type Selection } from '../core/edit';
 import type { ImportNote } from '../core/import';
+import { looks, withLook } from '../core/segments';
 import { followScale, type Scale } from '../core/scale';
-import { inWledOrder, type Item, type Project, type Settings, type Shape } from '../core/model';
+import type { Flashing } from '../engine/simulation';
+import { inWledOrder, type Item, type Look, type Project, type Settings, type Shape } from '../core/model';
 
 export type Step = 'draw' | 'effects' | 'export';
 export type Tool = 'select' | Shape | 'matrix' | 'scale';
@@ -38,6 +40,12 @@ interface AppState extends Snapshot {
   /** the next shape is added to the selected strip */
   append: boolean;
   running: boolean;
+  /** segments that flash quickly (SIM-76) */
+  flashing: Flashing[];
+  /** effects the visitor has started in spite of the warning */
+  flashAccepted: string[];
+  /** the warning has paused the simulation */
+  flashStopped: boolean;
   photoLevel: number;
   glow: number;
   /** the browser could not store the last change */
@@ -52,6 +60,9 @@ interface AppState extends Snapshot {
   undo: () => void;
   redo: () => void;
   select: (selection: Selection) => void;
+  play: (running: boolean) => void;
+  /** pauses for effects the visitor has not accepted, and goes on when they are gone */
+  warn: (flashing: Flashing[]) => void;
   setStep: (step: Step) => void;
   setTool: (tool: Tool, append?: boolean) => void;
   /** effect settings of parts that have none yet; not a step for "undo" */
@@ -67,7 +78,11 @@ const snapshot = (s: AppState, next: Partial<Snapshot>): Snapshot => ({
   importNotes: s.importNotes,
   ...(next.photoLevel === undefined ? {} : { photoLevel: s.photoLevel, glow: s.glow }),
 });
-const existing = (s: Selection, items: Item[]): Selection => ({ ids: s.ids.filter((id) => items.some((i) => i.id === id)), section: null });
+const existing = (s: Selection, items: Item[]): Selection => ({
+  ids: s.ids.filter((id) => items.some((i) => i.id === id)),
+  section: null,
+  segment: s.segment,
+});
 
 export const useApp = create<AppState>()((set, get) => ({
   items: [],
@@ -81,6 +96,9 @@ export const useApp = create<AppState>()((set, get) => ({
   tool: 'select',
   append: false,
   running: true,
+  flashing: [],
+  flashAccepted: [],
+  flashStopped: false,
   photo: null,
   scale: null,
   importNotes: [],
@@ -129,13 +147,29 @@ export const useApp = create<AppState>()((set, get) => ({
     set({ ...next, past: [...s.past, snapshot(s, next)], future, lastKey: null, selection: existing(s.selection, next.items) });
   },
   select: (selection) => set({ selection }),
+  play: (running) =>
+    set((s) => ({
+      running,
+      flashStopped: false,
+      flashAccepted: running ? [...new Set([...s.flashAccepted, ...s.flashing.map((f) => f.effect)])] : s.flashAccepted,
+    })),
+  warn: (flashing) => {
+    const s = get();
+    const stop = flashing.some((f) => !s.flashAccepted.includes(f.effect));
+    const next = { flashing: JSON.stringify(flashing) === JSON.stringify(s.flashing) ? s.flashing : flashing };
+    if (stop && s.running) set({ ...next, running: false, flashStopped: true });
+    else if (!stop && s.flashStopped) set({ ...next, running: true, flashStopped: false });
+    else if (next.flashing !== s.flashing) set(next);
+  },
   setStep: (step) =>
     set(({ selection }) => ({ step, tool: 'select', append: false, selection: { ids: selection.ids.slice(0, 1), section: null } })),
   setTool: (tool, append = false) => set({ tool, append }),
   fillSettings: (defaults) => {
     const { items } = get();
-    if (items.every((i) => 'sx' in i.settings)) return;
-    set({ items: items.map((i) => ('sx' in i.settings ? i : { ...i, settings: defaults(i.effect, i.settings) })) });
+    const known = (l: Look) => 'sx' in l.settings;
+    if (items.every((i) => looks(i).every(known))) return;
+    const fill = (l: Look): Look => (known(l) ? l : { ...l, settings: defaults(l.effect, l.settings) });
+    set({ items: items.map((i) => looks(i).reduce((item: Item, _, k) => withLook(item, k, fill), i)) });
   },
 }));
 

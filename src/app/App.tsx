@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NOTHING } from '../core/edit';
 import { isStrip } from '../core/model';
-import { exceeded, MAX_FIELD, MAX_PANELS, MAX_PIXELS, totalPixels } from '../core/wled';
-import { MAX_PARTS } from '../engine/simulation';
+import { exceeded, MAX_FIELD, MAX_PANELS, MAX_PIXELS, segmentCount, totalPixels } from '../core/wled';
+import { MAX_SEGMENTS } from '../engine/simulation';
 import { DEFAULT_VERSION } from '../engine/versions';
 import { AppFooter, AppHeader, pick, RainbowTitle, type Lang } from '../shared';
 import { ToolIcon } from './icons';
@@ -113,7 +113,7 @@ function Tools() {
 function Playback({ state }: { state: EngineState }) {
   const { t } = useTranslation();
   const format = useNumber();
-  const { items, running, photoLevel, glow, step, tool, append } = useApp();
+  const { items, running, play, flashing, flashStopped, photoLevel, glow, step, tool, append } = useApp();
   const pixels = totalPixels(items);
   const limit = exceeded(items);
   let hint = `hint.${step}`;
@@ -123,7 +123,7 @@ function Playback({ state }: { state: EngineState }) {
   return (
     <>
       <div className="d-flex flex-wrap align-items-center gap-3 mt-2">
-        <button type="button" className="btn btn-primary" onClick={() => useApp.setState({ running: !running })}>
+        <button type="button" className="btn btn-primary" onClick={() => play(!running)}>
           {running ? t('play.pause') : t('play.run')}
         </button>
         <div className="d-flex align-items-center gap-2 small">
@@ -161,12 +161,22 @@ function Playback({ state }: { state: EngineState }) {
           {state === 'ready' && t('engine.ready', { version: DEFAULT_VERSION, count: pixels, n: format(pixels) })}
         </span>
       </div>
+      <div role="status" data-testid="flash-warning">
+        {flashing.length > 0 && (
+          <p className="alert alert-warning py-2 mt-2 mb-0">
+            <strong>{t('flash.title')}</strong> {flashing.map((f) => `${f.name}: ${f.effect}`).join(', ')}. {t('flash.text')}
+            {flashStopped && <> {t('flash.paused')}</>}
+          </p>
+        )}
+      </div>
       {limit && (
         <p className="alert alert-danger py-2 mt-2 mb-0">
           {t(`engine.limit.${limit}`, { max: format({ panels: MAX_PANELS, field: MAX_FIELD, pixels: MAX_PIXELS }[limit]) })}
         </p>
       )}
-      {items.length > MAX_PARTS && <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooManyParts', { max: MAX_PARTS })}</p>}
+      {segmentCount(items) > MAX_SEGMENTS && (
+        <p className="alert alert-danger py-2 mt-2 mb-0">{t('engine.tooManySegments', { max: MAX_SEGMENTS })}</p>
+      )}
       <p className="small text-body-secondary mt-2 mb-0 sim-hint">{t(hint)}</p>
     </>
   );

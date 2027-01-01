@@ -1,5 +1,6 @@
-import { matrixLeds, sectionLeds } from './geometry';
-import { isStrip, ledType, matrixSize, pixelCount, totalLength, type Item, type Pt, type Strip } from './model';
+import { dist, matrixLeds, sectionLeds } from './geometry';
+import { isStrip, ledType, matrixSize, pixelCount, sectionEnds, type Item, type Pt, type Strip } from './model';
+import { segmentsOf } from './segments';
 import { layout } from './wled';
 
 /** Where one WLED pixel lights up: single LEDs, or pieces of a continuous line (COB, neon) */
@@ -10,18 +11,38 @@ export interface PixelSpot {
   matrix: boolean;
 }
 
+/** All LEDs of a strip in the order of the data */
+function stripLeds(s: Strip): { p: Pt; section: number }[] {
+  const ends = sectionEnds(s);
+  return s.sections.flatMap((q, section) => {
+    const n = ends[section]! - (ends[section - 1] ?? 0);
+    return n > 0 ? sectionLeds(q, n).map((p) => ({ p, section })) : [];
+  });
+}
+
+/** Pixel of a strip that lies nearest to a point */
+export function pixelNear(s: Strip, p: Pt): number {
+  let best = Infinity;
+  let led = 0;
+  stripLeds(s).forEach((l, k) => {
+    const d = dist(l.p, p);
+    if (d < best) [best, led] = [d, k];
+  });
+  return Math.floor(led / s.group);
+}
+
+/** Lines along the LEDs of each segment, one per section it touches */
+export function segmentLines(s: Strip): Pt[][][] {
+  const leds = stripLeds(s);
+  return segmentsOf(s).map(({ start, length }) => {
+    const own = leds.slice(start * s.group, (start + length) * s.group);
+    return s.sections.map((_, k) => own.filter((l) => l.section === k).map((l) => l.p)).filter((line) => line.length);
+  });
+}
+
 function stripSpots(s: Strip): PixelSpot[] {
   const pixels = pixelCount(s);
-  const leds = pixels * s.group;
-  const total = totalLength(s) || 1;
-  const all: { p: Pt; section: number }[] = [];
-  let length = 0;
-  s.sections.forEach((q, section) => {
-    length += q.length;
-    const until = section === s.sections.length - 1 ? leds : Math.round((leds * length) / total);
-    const n = until - all.length;
-    if (n > 0) for (const p of sectionLeds(q, n)) all.push({ p, section });
-  });
+  const all = stripLeds(s);
   const continuous = ['cob', 'neon'].includes(ledType(s.type).form);
   return Array.from({ length: pixels }, (_, k) => {
     const own = all.slice(k * s.group, (k + 1) * s.group);

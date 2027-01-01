@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { matrixLeds } from '../../src/core/geometry';
 import { pixelSpots } from '../../src/core/leds';
 import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
+import { dividedAtSections, withLook, withSegmentStart } from '../../src/core/segments';
 import { sampleItems } from '../../src/core/sample';
-import { FRAME_MS, MAX_PARTS, Simulation } from '../../src/engine/simulation';
+import { FRAME_MS, MAX_SEGMENTS, Simulation } from '../../src/engine/simulation';
 import { glowColor, ledColor, screenColor } from '../../src/render/light';
 
 const sample = (): Project => ({ items: sampleItems({ matrix: 'M', tv: 'T', ceiling: 'C', sideboard: 'S' }), brightness: 200 });
@@ -21,10 +22,10 @@ describe('simulation', () => {
   it('runs as many parts as it accepts, even with very long names, and refuses more', async () => {
     const s = await Simulation.load();
     const strip = sample().items[1]!;
-    const items = Array.from({ length: MAX_PARTS + 1 }, (_, i) => ({ ...strip, id: i + 1, name: 'ü'.repeat(500) }));
+    const items = Array.from({ length: MAX_SEGMENTS + 1 }, (_, i) => ({ ...strip, id: i + 1, name: 'ü'.repeat(500) }));
     expect(s.sync({ items: items.slice(1), brightness: 200 }, true)).toBe(true);
-    expect(s.pixels()).toHaveLength(MAX_PARTS * 204);
-    expect(lit(s)).toBeGreaterThan(MAX_PARTS * 200);
+    expect(s.pixels()).toHaveLength(MAX_SEGMENTS * 204);
+    expect(lit(s)).toBeGreaterThan(MAX_SEGMENTS * 200);
     expect(s.sync({ items, brightness: 200 }, true)).toBe(false);
   });
 
@@ -108,6 +109,33 @@ describe('simulation', () => {
     const items = Array.from({ length: 19 }, (_, i) => ({ ...m, id: i + 1 }));
     expect(s.sync({ items: items.slice(1), brightness: 9 }, true)).toBe(true);
     expect(s.sync({ items, brightness: 9 }, true)).toBe(false);
+  });
+
+  it('removes a segment that is no longer there and shows a new one at once while paused (SIM-35)', async () => {
+    const s = await Simulation.load();
+    const line = newSection('line', [[0, 0], [9, 0]], 1); // prettier-ignore
+    const solid = { ...newStrip(1, 's', [line, line]), effect: 0, colors: ['#ff0000', '#000000', '#000000'] as Matrix['colors'] };
+    const two = withLook(dividedAtSections(solid), 1, (l) => ({ ...l, colors: ['#0000ff', '#000000', '#000000'] }));
+    const ends = () => [s.pixels()[0], s.pixels()[119]];
+    const stops = () => (JSON.parse(s.preset()!) as { seg: { stop: number }[] }).seg.map((q) => q.stop).filter(Boolean);
+    s.sync({ items: [two], brightness: 255 }, true);
+    expect(ends()).toEqual([0xff0000, 0xff]);
+    expect(stops()).toEqual([60, 120]);
+    s.sync({ items: [solid], brightness: 255 }, true);
+    expect(ends()).toEqual([0xff0000, 0xff0000]);
+    expect(stops()).toEqual([120]);
+    s.sync({ items: [two], brightness: 255 }, true);
+    expect(ends()).toEqual([0xff0000, 0xff]);
+  });
+
+  it('while paused an effect does not start from nothing when its border moves (SIM-35)', async () => {
+    const s = await Simulation.load();
+    const line = newSection('line', [[0, 0], [9, 0]], 1); // prettier-ignore
+    const fire = dividedAtSections({ ...newStrip(1, 's', [line, line]), effect: 66, settings: s.effectDefaults(66, {}) });
+    s.sync({ items: [fire], brightness: 255 }, true);
+    const before = lit(s);
+    s.sync({ items: [withSegmentStart(fire, 1, 50)], brightness: 255 }, true);
+    expect(lit(s)).toBeGreaterThan(before / 2);
   });
 
   it('writes a preset without device-wide transition settings that switches off other segments', async () => {

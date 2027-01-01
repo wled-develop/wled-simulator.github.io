@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { endNear, NOTHING, removeSelected } from '../core/edit';
+import { endNear, NOTHING, removeSelected, segmentIn } from '../core/edit';
 import { AREA, isStrip, type Pt } from '../core/model';
+import { segmentName } from '../core/segments';
 import type { Simulation } from '../engine/simulation';
 import room from './assets/room.svg';
 import { reach, startGesture, type Gesture, type Hit } from './gestures';
@@ -49,7 +50,7 @@ function EditBar() {
   if (chosen.length > 1) label = t('bar.many', { count: chosen.length });
   else if (first && isStrip(first) && selection.section !== null)
     label = `${first.name} · ${selection.section + 1}. ${t(`shape.${first.sections[selection.section]!.shape}`)}`;
-  else if (first) label = first.name;
+  else if (first) label = step === 'effects' ? segmentName(first, segmentIn(selection, first)) : first.name;
   if (step === 'export') return null;
   return (
     <div className="sim-bar" role="toolbar" aria-label={t('bar.title')}>
@@ -107,6 +108,7 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
       section: Number(d.section),
       handle: d.handle === undefined ? null : Number(d.handle),
       start: d.start !== undefined,
+      segment: d.segment === undefined ? null : Number(d.segment),
     };
   };
   const names = {

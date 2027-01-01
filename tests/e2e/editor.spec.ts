@@ -164,6 +164,83 @@ test('effects: only fitting ones, defaults and controls from WLED (SIM-30, SIM-3
   await expect(page.getByRole('button', { name: /Noise2D/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a strip is divided into segments with effects of their own (SIM-35)', async ({ page }) => {
+  await page.getByRole('button', { name: '2 · Effekte' }).click();
+  await area.part('Deckenbogen').click();
+  await page.getByRole('button', { name: 'An den Abschnitten teilen' }).click();
+  const segments = page.getByTestId('segments').getByRole('button');
+  await expect(segments).toHaveCount(3);
+  // a click in the picture chooses the segment
+  await area.click(1190, 230);
+  await expect(area.selection).toHaveText('Deckenbogen (3/3)');
+  await page.getByLabel('Effekt suchen').fill('solid');
+  await page.getByRole('button', { name: 'Solid', exact: true }).click();
+  await expect(segments.nth(2)).toContainText('Solid');
+  await expect(segments.nth(0)).not.toContainText('Solid');
+  // the border is dragged along the strip, or typed
+  await expect(page.getByLabel('Beginnt bei Pixel')).toHaveValue('125');
+  await area.drag([1190, 190], [900, 85]);
+  await expect(area.selection).toHaveText('Deckenbogen (3/3)');
+  expect(Number(await page.getByLabel('Beginnt bei Pixel').inputValue())).toBeLessThan(110);
+  await page.keyboard.press('Control+z');
+  await expect(page.getByLabel('Beginnt bei Pixel')).toHaveValue('125');
+  await page.getByLabel('Beginnt bei Pixel').fill('101');
+  await expect(segments.nth(1)).toContainText('Pixel 25–100');
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  const preset = JSON.parse(await page.getByRole('textbox', { name: /Preset/ }).inputValue()) as { seg: { n?: string; stop: number }[] };
+  expect(preset.seg.filter((s) => s.stop > 0).map((s) => s.n)).toEqual([
+    'Matrix',
+    'Fernseher',
+    'Deckenbogen (1/3)',
+    'Deckenbogen (2/3)',
+    'Deckenbogen (3/3)',
+    'Sideboard',
+  ]);
+  await page.getByRole('button', { name: '2 · Effekte' }).click();
+  await area.part('Deckenbogen').click();
+  await page.getByRole('button', { name: 'Segment entfernen' }).click();
+  await expect(segments).toHaveCount(2);
+});
+
+test('an effect that flashes quickly is stopped with a warning until the visitor plays it (SIM-76)', async ({ page }) => {
+  const warning = page.getByTestId('flash-warning');
+  const stage = page.getByRole('region', { name: 'Zeichenfläche' });
+  const play = stage.getByRole('button', { name: 'Abspielen' });
+  const pause = stage.getByRole('button', { name: 'Pause' });
+  await play.click();
+  await page.getByRole('button', { name: '2 · Effekte' }).click();
+  await area.part('Sideboard').click();
+  await page.getByLabel('Effekt suchen').fill('strobe');
+  await page.getByRole('button', { name: 'Strobe kann blitzen', exact: true }).click();
+  await expect(page.getByLabel('Farbe 1')).toBeVisible();
+  await expect(warning).toBeEmpty(); // one flash per second with the usual speed
+  await expect(pause).toBeVisible();
+  await page.getByRole('slider', { name: /Geschwindigkeit/ }).fill('255');
+  await expect(warning).toContainText('Sideboard: Strobe');
+  await expect(warning).toContainText('angehalten');
+  await play.click();
+  await expect(pause).toBeVisible();
+  await expect(warning).toContainText('Sideboard: Strobe');
+  await expect(warning).not.toContainText('angehalten');
+  // another effect asks again; without it the simulation goes on by itself
+  const speed = page.getByRole('slider', { name: /Geschwindigkeit/ });
+  await page.getByLabel('Effekt suchen').fill('blink');
+  await page.getByRole('button', { name: 'Blink kann blitzen', exact: true }).click();
+  await speed.fill('255');
+  await expect(warning).toContainText('angehalten');
+  await speed.fill('100');
+  await expect(warning).toBeEmpty();
+  await expect(pause).toBeVisible();
+  await speed.fill('255');
+  await expect(play).toBeVisible();
+  await page.waitForTimeout(800); // until it is saved
+  // the next visit does not begin with flashes
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await expect(warning).toContainText('angehalten');
+  await expect(play).toBeVisible();
+});
+
 test('export asks for what the simulator cannot know and shows the values for WLED (SIM-50, SIM-51)', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: /In WLED übernehmen/ }).click();

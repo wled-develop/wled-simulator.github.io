@@ -14,6 +14,7 @@ const MAX_FILE = 50_000_000;
 /** One step for "undo", so nothing is lost by accident */
 function replace(next: Partial<Snapshot>) {
   const { change, select, setStep } = useApp.getState();
+  useApp.setState({ flashAccepted: [] }); // another project, another decision
   change(next);
   setStep('draw');
   select(NOTHING);

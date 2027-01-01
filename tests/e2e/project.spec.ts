@@ -117,14 +117,16 @@ test('the open menu is accessible, fits on the screen and closes with Esc', asyn
   await expect(summary).toBeFocused();
 });
 
-test('a file with too many parts does not lock the page, not even after a reload', async ({ page }) => {
+test('a file with too many segments does not lock the page, not even after a reload', async ({ page }) => {
   const [file] = await Promise.all([page.waitForEvent('download'), choose(page, 'Als Datei speichern')]);
   const project = JSON.parse(readFileSync(await file.path(), 'utf8')) as { items: object[] };
-  project.items = Array.from({ length: 300 }, () => project.items[1]!);
+  // each one different and with an effect that has to be looked at for flashes
+  const look = (sx: number) => ({ effect: 101, settings: { sx: sx % 256, ix: sx >> 8 } });
+  project.items = Array.from({ length: 300 }, (_, k) => ({ ...project.items[1]!, ...look(k) }));
   await page
     .getByTestId('project-file')
     .setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
-  await expect(page.getByText('höchstens 64 Teile')).toBeVisible();
+  await expect(page.getByText('höchstens 64 Segmente')).toBeVisible();
   await page.waitForFunction(() => localStorage.getItem('wled-simulator-project') !== null);
   await page.reload();
   await expect(parts(page)).toHaveCount(300);

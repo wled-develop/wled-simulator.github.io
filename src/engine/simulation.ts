@@ -1,29 +1,45 @@
-import { SETTING_KEYS, type Project, type Settings } from '../core/model';
-import { engineConfig, exceeded, wledState } from '../core/wled';
+import { isMatrix, matrixSize, SETTING_KEYS, type Item, type Project, type Settings } from '../core/model';
+import { segmentName, segmentsOf } from '../core/segments';
+import { engineConfig, exceeded, lookState, segmentCount, wledState } from '../core/wled';
 import type { Effect } from './effects';
-import { Engine } from './engine';
+import { Engine, type EngineConfig } from './engine';
+import { canFlash, flashes, LENGTHS } from './flashes';
 
-/** Segments of the engine (as on an ESP32 with PSRAM); every strip and every matrix needs one */
-export const MAX_PARTS = 64;
+/** Segments of the engine (as on an ESP32 with PSRAM); every matrix needs one, every strip at least one */
+export const MAX_SEGMENTS = 64;
+/** One LED strip for questions about effect defaults */
+const SMALL = { leds: [{ start: 0, len: 16 }] };
+/** Largest side of a matrix that is run ahead to look for flashes */
+const MAX_SIDE = 16;
 /** After a new setup the effects start from the beginning; when paused, show them after about 1.5 s */
 const WARM_UP_FRAMES = 60;
 export const FRAME_MS = 24;
+
+export interface Flashing {
+  /** segment */
+  name: string;
+  effect: string;
+}
 
 /** Keeps the WLED engine in step with the drawing. */
 export class Simulation {
   readonly effects: Effect[];
   readonly palettes: string[];
   readonly #engine: Engine;
-  /** second engine, only asked for effect defaults, so that the running effects are not disturbed */
+  /** second engine, asked for effect defaults and flashes, so that the running effects are not disturbed */
   readonly #defaults: Engine;
   #inStep = false;
   #config = '';
   #state = '';
+  /** segments of the last state, and where they lay */
+  #segments = 0;
+  #places = '';
+  readonly #flashes = new Map<string, boolean>();
 
   private constructor(engine: Engine, defaults: Engine) {
     this.#engine = engine;
     this.#defaults = defaults;
-    this.#defaults.configure({ leds: [{ start: 0, len: 16 }] });
+    this.#defaults.configure(SMALL);
     this.effects = engine.effects();
     this.palettes = engine.palettes();
   }
@@ -41,20 +57,60 @@ export class Simulation {
     return Object.fromEntries(SETTING_KEYS.flatMap((k) => (seg[k] === undefined ? [] : [[k, seg[k]]])));
   }
 
-  /** Hands the drawing over to WLED. False if it has more pixels, panels or parts than WLED can handle or none at all. */
+  /** Segments that flash so quickly that it can be dangerous (SIM-76), as far as they have been looked at */
+  flashing(items: Item[]): Flashing[] {
+    return this.#candidates(items).flatMap(({ key, name, effect }) => (this.#flashes.get(key) ? [{ name, effect }] : []));
+  }
+  /** The next segment that has not been looked at yet, as a function that does it (up to 0.2 s); null if there is none */
+  unchecked(items: Item[]): (() => void) | null {
+    const next = this.#candidates(items).find(({ key }) => !this.#flashes.has(key));
+    if (!next) return null;
+    return () => {
+      if (this.#flashes.size > 500) this.#flashes.clear();
+      this.#flashes.set(next.key, flashes(this.#defaults, next.config, next.seg));
+      this.#defaults.configure(SMALL);
+    };
+  }
+  #candidates(items: Item[]) {
+    return items.flatMap((i) =>
+      segmentsOf(i).flatMap(({ look, length }, k) => {
+        if (length < 1 || !canFlash(look.effect)) return [];
+        const [w, h] = isMatrix(i) ? matrixSize(i).map((v) => Math.min(v, MAX_SIDE)) : [];
+        const len = w && h ? w * h : (LENGTHS.find((l) => l >= length) ?? LENGTHS.at(-1)!);
+        const config: EngineConfig = { leds: [{ start: 0, len }], ...(w && h ? { panels: [{ x: 0, y: 0, w, h }] } : {}) };
+        const seg = lookState(look);
+        const effect = this.effects.find((e) => e.id === look.effect)?.name ?? '';
+        return [{ key: JSON.stringify([config, seg]), config, seg, name: segmentName(i, k), effect }];
+      }),
+    );
+  }
+
+  /** Can WLED handle the drawing? */
+  fits(items: Item[]): boolean {
+    return items.length > 0 && segmentCount(items) <= MAX_SEGMENTS && exceeded(items) === null;
+  }
+  /** Hands the drawing over to WLED. False if it has more pixels, panels or segments than WLED can handle or none at all. */
   sync(project: Project, paused: boolean): boolean {
     const outputs = engineConfig(project.items);
-    this.#inStep = outputs !== null && project.items.length <= MAX_PARTS && exceeded(project.items) === null;
+    this.#inStep = this.fits(project.items);
     if (!outputs || !this.#inStep) return false;
     const config = JSON.stringify(outputs);
-    const state = JSON.stringify(wledState(project));
+    const next = wledState(project);
+    const state = JSON.stringify(next);
     const restart = config !== this.#config;
     if (!restart && state === this.#state) return true;
     if (restart) this.#engine.configure({ ...outputs, seed: Date.now() >>> 0 || 1 });
-    this.#engine.setState(JSON.parse(state) as object);
+    // WLED starts the effect again in every segment whose borders change
+    const places = JSON.stringify(next.seg.map((s) => [s.start, s.stop, s.startY, s.stopY]));
+    const warmUp = restart || places !== this.#places;
+    this.#places = places;
+    // WLED keeps segments that a state does not mention
+    const gone = Array.from({ length: Math.max(0, this.#segments - next.seg.length) }, (_, k) => ({ id: next.seg.length + k, stop: 0 }));
+    this.#engine.setState({ ...next, seg: [...next.seg, ...gone] });
+    this.#segments = next.seg.length;
     this.#config = config;
     this.#state = state;
-    if (paused) for (let i = restart ? WARM_UP_FRAMES : 1; i > 0; i--) this.frame(FRAME_MS);
+    if (paused) for (let i = warmUp ? WARM_UP_FRAMES : 1; i > 0; i--) this.frame(FRAME_MS);
     return true;
   }
 

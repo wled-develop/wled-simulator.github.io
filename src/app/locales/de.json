@@ -11,7 +11,7 @@
     "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "ready_one": "{{n}} Pixel · WLED {{version}}",
     "ready_other": "{{n}} Pixel · WLED {{version}}",
-    "tooManyParts": "Der Simulator kann höchstens {{max}} Teile (Streifen und Matrizen) anzeigen. Bitte löschen oder verbinden Sie Streifen.",
+    "tooManySegments": "Der Simulator kann höchstens {{max}} Segmente anzeigen (jede Matrix zählt als eines, jeder Streifen als mindestens eines). Bitte entfernen Sie Segmente, oder löschen oder verbinden Sie Streifen.",
     "limit": {
       "pixels": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix. Leere Plätze zwischen unterschiedlich großen Matrizen zählen mit.",
       "panels": "WLED kann höchstens {{max}} Panels ansteuern, alle Matrizen zusammengezählt. Bitte verringern Sie die Zahl der Panels.",
@@ -87,6 +87,11 @@
     "pause": "Pause",
     "run": "Abspielen"
   },
+  "flash": {
+    "title": "Achtung, schnelles Blitzen:",
+    "text": "Das kann bei Menschen mit fotosensibler Epilepsie Anfälle auslösen, hier und an den echten LEDs. Oft hilft eine niedrigere Geschwindigkeit.",
+    "paused": "Die Simulation ist deshalb angehalten. Mit „Abspielen“ starten Sie sie trotzdem."
+  },
   "bar": {
     "title": "Bearbeiten",
     "nothing": "Nichts ausgewählt",
@@ -102,7 +107,7 @@
   "hint": {
     "scale": "Ziehen Sie auf der Fläche eine Linie über eine Strecke, deren Länge Sie kennen. Die Enden lassen sich verschieben.",
     "draw": "Ein Klick wählt den ganzen Streifen, ein weiterer nur den Abschnitt. Mehrere Teile: Rahmen auf der leeren Fläche ziehen oder Umschalt + Klick. Rechteck, Kreis und Matrix: gelben Startpunkt ziehen, bei Rechteck und Matrix auch eine Ecke anklicken. Eingetippte Maße gelten immer, auch wenn die Zeichnung nicht maßstäblich ist.",
-    "effects": "Wählen Sie einen Streifen oder eine Matrix im Bild oder in der Liste, dann den Effekt.",
+    "effects": "Wählen Sie einen Streifen oder eine Matrix im Bild oder in der Liste, dann den Effekt. Einen Streifen können Sie in Segmente mit eigenen Effekten teilen; die Grenze zwischen ihnen lässt sich im Bild verschieben.",
     "export": "Die gelbe Linie zeigt den Weg der Datenleitung durch die Matrix: Punkt = erste LED, Quadrat = letzte LED, bei mehreren Ausgängen je Ausgang.",
     "shape": "Auf der Fläche ziehen.",
     "snap": "Auf der Fläche ziehen. Beginnen Sie an einem markierten Streifenende, wird es ein weiterer Abschnitt dieses Streifens.",
@@ -217,11 +222,22 @@
     "vertical": "senkrecht (Spalte für Spalte)",
     "next": "Nächste Panel-Reihe oder -Spalte"
   },
+  "segment": {
+    "title": "Segmente",
+    "one": "Der Effekt läuft über den ganzen Streifen. Geteilt kann jedes Segment einen eigenen Effekt zeigen.",
+    "range": "Pixel {{from}}–{{to}}",
+    "empty": "kein Pixel",
+    "start": "Beginnt bei Pixel",
+    "divide": "Segment teilen",
+    "atSections": "An den Abschnitten teilen",
+    "remove": "Segment entfernen"
+  },
   "effect": {
     "search": "Effekt suchen",
     "list": "Effekte",
     "none": "Kein Effekt gefunden.",
     "only2d": "nur 2D",
+    "canFlash": "kann blitzen",
     "audioLater": "Effekte, die auf Musik reagieren, folgen später.",
     "sx": "Geschwindigkeit",
     "ix": "Intensität",
@@ -264,6 +280,7 @@
     "gap": "Ihre Matrizen sind unterschiedlich groß. WLED ordnet sie in einem Feld von {{width}} × {{height}} Pixeln an und zählt die {{gap}} leeren Plätze mit. Deshalb beginnt der erste Streifen erst bei {{start}}: Schalten Sie in WLED „Custom bus start indices“ ein und tragen Sie die Werte bei „Start“ ein.",
     "output": "Ausgang {{n}}: {{text}}",
     "outputs": "Ausgänge für diese Matrix",
-    "startLimit": "WLED nimmt auf dieser Seite nur Startwerte bis {{max}} an und lässt sich mit den Werten unten nicht speichern. Verwenden Sie gleich große Matrizen, dann entfallen die leeren Plätze, oder verkleinern Sie die Matrizen."
+    "startLimit": "WLED nimmt auf dieser Seite nur Startwerte bis {{max}} an und lässt sich mit den Werten unten nicht speichern. Verwenden Sie gleich große Matrizen, dann entfallen die leeren Plätze, oder verkleinern Sie die Matrizen.",
+    "segments": "Dieses Preset braucht {{count}} Segmente. Ein ESP8266 kann nur {{small}}, ein ESP32 ohne Zusatzspeicher (PSRAM) nur {{medium}}. Weitere Segmente fehlen dort."
   }
 }
