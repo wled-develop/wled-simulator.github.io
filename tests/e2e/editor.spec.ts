@@ -130,11 +130,18 @@ test('while paused the light follows the strip and dark strips stay visible (SIM
   await area.part('Fernseher').click();
   const bright = (c: number[]) => Math.max(...c);
   // somewhere on the lower edge, over a few LEDs; on phones one screen pixel is more than 3 units
-  const edge = async (y: number) => {
-    let max = 0;
-    for (let x = 600; x < 612; x += 2) for (let dy = -4; dy <= 4; dy += 2) max = Math.max(max, bright(await area.color(x, y + dy)));
-    return max;
-  };
+  // read at once: one call for each point takes longer than the time limit when the computer is busy
+  const edge = (y: number) =>
+    area.light.evaluate(
+      (c, top) =>
+        Math.max(
+          ...(c as HTMLCanvasElement)
+            .getContext('2d')!
+            .getImageData(600, top, 12, 9)
+            .data.filter((_, k) => k % 4 < 3),
+        ),
+      y - 4,
+    );
   expect(await edge(500)).toBeGreaterThan(120);
   await area.drag([500, 500], [500, 560]);
   await expect.poll(() => edge(560)).toBeGreaterThan(120);
