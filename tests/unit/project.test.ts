@@ -33,6 +33,14 @@ describe('project file (SIM-60)', () => {
     };
     expect([1, 5, 30, 2000].map(perM)).toEqual([3, 6, 30, 1998]);
   });
+  it('takes the LEDs per pixel from the LED type, also in older projects (SIM-24)', () => {
+    const group = (type: string) => {
+      const read = changed((f) => Object.assign(f.items[1]!, { type, group: 4 }));
+      return 'project' in read && read.project.items[1]!.group;
+    };
+    const types = ['pixel-ws2818-12v', 'string-ws2811-5v', 'string-ws2811-12v', 'apa106-5v', 'ws2811-12v'];
+    expect(types.map(group)).toEqual([3, 1, 1, 1, 3]);
+  });
   it('gives back exactly what was saved, and names format and WLED version', () => {
     const json = writeProject(saved, '16.1.0');
     expect(JSON.parse(json)).toMatchObject({ app: 'wled-simulator', format: FORMAT, wled: '16.1.0' });

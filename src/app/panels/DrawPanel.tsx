@@ -147,25 +147,18 @@ function StripFields({ strip }: { strip: Strip }) {
   const set = (next: Partial<Strip>, key: string) => update(strip.id, (i) => ({ ...i, ...next }) as Strip, `${key}-${strip.id}`);
   return (
     <>
-      <div className="row g-2">
-        <div className="col">
-          <Field label={t(block ? 'strip.blocks' : 'strip.density')}>
-            <NumberInput
-              key={type.id}
-              integer
-              value={strip.perM / (block ?? 1)}
-              min={1}
-              max={Math.floor(MAX_PER_M / (block ?? 1))}
-              options={block ? [] : type.perM}
-              onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
-            />
-          </Field>
-        </div>
-        <div className="col">
-          <Field label={t('strip.group')}>
-            <NumberInput integer value={strip.group} min={1} max={100} onChange={(group) => set({ group }, 'group')} />
-          </Field>
-        </div>
+      <div className="sim-short">
+        <Field label={t(block ? 'strip.blocks' : 'strip.density')}>
+          <NumberInput
+            key={type.id}
+            integer
+            value={strip.perM / (block ?? 1)}
+            min={1}
+            max={Math.floor(MAX_PER_M / (block ?? 1))}
+            options={block ? [] : type.perM}
+            onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
+          />
+        </Field>
       </div>
       <h3 className="sim-label">{t('strip.sections')}</h3>
       <ol className="list-unstyled mb-1">

@@ -204,7 +204,6 @@
   "strip": {
     "density": "LEDs pro Meter",
     "blocks": "Blöcke pro Meter",
-    "group": "LEDs je Pixel",
     "sections": "Abschnitte (in Datenrichtung)",
     "join": "Mit anderem Streifen verbinden",
     "joinOne": "{{name}} hinten anhängen",

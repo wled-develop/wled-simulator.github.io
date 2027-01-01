@@ -204,7 +204,6 @@
   "strip": {
     "density": "LEDs per metre",
     "blocks": "Blocks per metre",
-    "group": "LEDs per pixel",
     "sections": "Sections (in data direction)",
     "join": "Connect with another strip",
     "joinOne": "Append {{name}}",
