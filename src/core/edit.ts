@@ -1,6 +1,17 @@
 import { box, dist, firstPoint, handles, lastPoint, moveHandle, outline, path, pathLength, shift, SNAP } from './geometry';
 import { appended, onlySection, shifted, turned, withoutSection } from './segments';
-import { isStrip, setRectSize, totalLength, type Item, type Pt, type Section, type Strip } from './model';
+import {
+  asImported,
+  isStrip,
+  pixelCount,
+  setRectSize,
+  totalLength,
+  withDevicePixels,
+  type Item,
+  type Pt,
+  type Section,
+  type Strip,
+} from './model';
 
 /** What is selected: whole parts, or one section of a single strip (SIM-15) */
 export interface Selection {
@@ -127,16 +138,18 @@ export const joined = (items: Item[], id: number, other: number): Item[] => {
   const b = items.find((i) => i.id === other);
   return items.flatMap((i) => {
     if (i.id === other) return [];
-    return i.id === id && isStrip(i) && b && isStrip(b)
-      ? [{ ...i, sections: [...i.sections, ...b.sections], segments: appended(i, b) }]
-      : [i];
+    if (i.id !== id || !isStrip(i) || !b || !isStrip(b)) return [i];
+    const strip = { ...i, sections: [...i.sections, ...b.sections], segments: appended(i, b) };
+    return [withDevicePixels(strip, asImported(i) && asImported(b) ? pixelCount(i) + pixelCount(b) : null)];
   });
 };
 /** One section becomes a strip of its own */
 export const splitOff = (items: Item[], id: number, section: number, newId: number, name: string): Item[] =>
   items.flatMap((i) => {
     if (i.id !== id || !isStrip(i) || i.sections.length < 2) return [i];
-    return [withoutSection(i, section), { ...onlySection(i, section), id: newId, name, gpio: null, clockGpio: null }];
+    // each part of an imported strip keeps its own share of the pixels
+    const part = (s: Strip) => withDevicePixels(s, asImported(i) ? pixelCount(s) : null);
+    return [part(withoutSection(i, section)), { ...part(onlySection(i, section)), id: newId, name, gpio: null, clockGpio: null }];
   });
 /** Corner in the middle of the longest piece of a line */
 export function withCorner(s: Section): Section {

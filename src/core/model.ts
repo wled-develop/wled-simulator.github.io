@@ -173,30 +173,45 @@ export function lengthFor(pixels: number, s: Pick<Strip, 'perM' | 'group'>): num
   return cm ?? Math.floor(round(exact * 1000, 3)) / 1000;
 }
 
+/** Does the strip still have the pixel count it was imported with? */
+export const asImported = (s: Strip): boolean => s.devicePixels === pixelCount(s);
+/** A copy that stands for this number of pixels of the device, or for none */
+export function withDevicePixels(s: Strip, pixels: number | null): Strip {
+  const next = { ...s };
+  if (pixels === null) delete next.devicePixels;
+  else next.devicePixels = pixels;
+  return next;
+}
+
 /**
  * New type or density of a strip. One that still has the pixel count of the WLED output it was imported from keeps it and
  * changes its length instead (TODO 162): the file says how many pixels there are, but neither the product nor its
- * density. Lengths measured in the photo follow the drawing and stay.
+ * density. Lengths measured in the photo follow the drawing and stay, and so do lengths that would vanish or could not
+ * give the count.
  */
 export function retyped(strip: Strip, change: Partial<Pick<Strip, 'type' | 'perM' | 'group'>>): Strip {
   const next = { ...strip, ...change };
-  const pixels = strip.devicePixels;
-  if (pixels !== pixelCount(strip) || strip.sections.some((s) => s.measured)) return next;
+  if (!asImported(strip) || strip.sections.some((s) => s.measured)) return next;
+  const pixels = pixelCount(strip);
   const target = lengthFor(pixels, next);
   const factor = target / totalLength(strip);
   let rest = target;
+  let usable = true;
   const sections = strip.sections.map((s, k) => {
     // the last section takes what rounding leaves over
-    const length = k === strip.sections.length - 1 ? round(rest, 3) : round(s.length * factor, 2);
+    const length = round(k === strip.sections.length - 1 ? rest : s.length * factor, 3);
     rest -= length;
     const resized = { ...s, length };
     if (s.shape === 'rect') {
-      const width = round(s.width * factor, 2);
+      const width = round(s.width * factor, 3);
       setRectSize(resized, width, round(length / 2 - width, 4));
+      usable &&= resized.width > 0 && resized.height > 0;
     }
+    usable &&= length > 0;
     return resized;
   });
-  return { ...next, sections };
+  const resized = { ...next, sections };
+  return usable && pixelCount(resized) === pixels ? resized : next;
 }
 
 /** Number of LEDs up to the end of each section */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sharedProject } from '../../src/app/share';
+import { joined, splitOff } from '../../src/core/edit';
 import { importConfig } from '../../src/core/import';
 import {
   isStrip,
@@ -89,6 +90,38 @@ describe('import of a WLED configuration (SIM-52)', () => {
     expect(a!.length).toBeCloseTo(1.25, 2);
     expect(b!.length).toBeCloseTo(2 * (b!.width + b!.height), 3);
     expect(b!.width / b!.height).toBeCloseTo(1.5, 1);
+  });
+
+  it('keeps them for types that group LEDs, and leaves lengths that would vanish or miss the count', () => {
+    const imported = read([bus(0, 300)])!.items[0] as Strip;
+    for (const group of [3, 6, 12])
+      for (const perM of [30, 144, 999, 2000]) {
+        const strip = retyped(imported, { perM, group });
+        // kept by the new length, or the length stayed as it was
+        expect(pixelCount(strip) === 300 || totalLength(strip) === 5).toBe(true);
+      }
+    const one = read([bus(0, 1)])!.items[0] as Strip;
+    expect(totalLength(retyped(one, { perM: 2000 }))).toBe(totalLength(one));
+    const line = imported.sections[0]!;
+    const short = { ...imported, devicePixels: 150, sections: [2.45, 2.45, 0.1].map((length) => ({ ...line, length })) };
+    expect(retyped({ ...short, perM: 30 }, { perM: 2000 }).sections.every((s) => s.length > 0)).toBe(true);
+    const rect = { ...line, shape: 'rect' as const };
+    setRectSize(rect, 2.45, 0.05);
+    const flat = { ...imported, perM: 30, devicePixels: 300, sections: [{ ...line, length: 5 }, rect] };
+    const next = retyped(flat, { perM: 2000 }).sections[1]!;
+    expect(next.width > 0 && next.height > 0).toBe(true);
+  });
+
+  it('keeps them when imported strips are joined or split', () => {
+    const items = read([bus(0, 150), bus(150, 150)])!.items;
+    const [first, second] = items as [Strip, Strip];
+    const both = joined(items, first.id, second.id)[0] as Strip;
+    expect(both.devicePixels).toBe(300);
+    expect(pixelCount(retyped(both, { perM: 30 }))).toBe(300);
+    const parts = splitOff([both], both.id, 1, 9, 'x') as Strip[];
+    expect(parts.map((p) => p.devicePixels)).toEqual([150, 150]);
+    const drawn = { ...second, devicePixels: 12 };
+    expect((joined([first, drawn], first.id, drawn.id)[0] as Strip).devicePixels).toBeUndefined();
   });
 
   it('leaves the length once the visitor has changed it, and a measured one', () => {

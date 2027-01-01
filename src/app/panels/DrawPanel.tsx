@@ -115,7 +115,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
       </div>
       {s.shape === 'rect' && (
         <div className="d-flex gap-2 align-items-center small text-body-secondary mb-2 ps-1">
-          <span>{t('section.around', { length: format(s.length) })}</span>
+          <span>{t('section.around', { length: format(s.length, 3) })}</span>
           <select
             className="form-select form-select-sm w-auto ms-auto"
             aria-label={`${name}: ${t('section.start')}`}
@@ -199,7 +199,7 @@ function StripFields({ strip }: { strip: Strip }) {
         </select>
       )}
       <p className="alert alert-secondary py-2 small mb-2" data-testid="sum">
-        {t('strip.sum', { length: format(totalLength(strip)), leds: format(ledCount(strip)), pixels: format(pixelCount(strip)) })}
+        {t('strip.sum', { length: format(totalLength(strip), 3), leds: format(ledCount(strip)), pixels: format(pixelCount(strip)) })}
         {strip.group > 1 && ` ${t('strip.together', { group: strip.group, n: format(pixelsPerM(strip)) })}`}
       </p>
       <div className="d-flex flex-wrap gap-2 mb-3">
