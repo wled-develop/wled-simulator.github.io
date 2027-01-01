@@ -1,4 +1,4 @@
-# WLED Simulator
+# WLED Effekt-Simulator
 
 WLED-Effekte auf der eigenen LED-Anordnung im Browser ansehen. Die Effekte werden nicht nachgebaut: Der unveränderte Effektcode von WLED läuft als WebAssembly. Stack wie bei den anderen WLED-Werkzeugen: Vite + React 19 + TypeScript strict, Bootstrap 5.3, i18next (Vorlage `wled-tools-template`).
 

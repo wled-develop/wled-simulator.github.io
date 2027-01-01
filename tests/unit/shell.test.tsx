@@ -23,7 +23,7 @@ beforeAll(() => {
 describe('shared shell', () => {
   it('renders the coloured title with an accessible name', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'WLED Simulator' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^WLED (Effekt-|Effect )Simulator$/ })).toBeInTheDocument();
   });
 
   it('shows the tool switcher with the current tool marked and Wiring included (G-02)', () => {
