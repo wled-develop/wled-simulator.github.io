@@ -9,6 +9,9 @@ async function choose(page: Page, entry: string, menu = 'project') {
   await page.getByTestId(`menu-${menu}`).locator('summary').click();
   await page.getByRole('button', { name: entry, exact: true }).click();
 }
+/** the light at the upper edge of the TV strip */
+const lightAt = (page: Page) =>
+  page.getByTestId('light').evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(640, 250, 1, 1).data]);
 /** a real photo made in the browser: 2000 x 1000, plain red */
 async function addPhoto(page: Page) {
   const data = await page.evaluate(() => {
@@ -74,6 +77,13 @@ test('a wrong file changes nothing and says why', async ({ page }) => {
 test('saves the view with photo and light as a picture (SIM-64)', async ({ page }) => {
   for (const own of [false, true]) {
     if (own) await addPhoto(page);
+    // until all effects have been looked at for flashes the page shows another still picture
+    await expect(async () => {
+      const before = await lightAt(page);
+      expect(before[3]).toBeGreaterThan(200);
+      await page.waitForTimeout(400);
+      expect(await lightAt(page)).toEqual(before);
+    }).toPass();
     const [file] = await Promise.all([page.waitForEvent('download'), choose(page, 'Ansicht als Bild speichern')]);
     expect(file.suggestedFilename()).toMatch(/\.png$/);
     const png = readFileSync(await file.path()).toString('base64');
@@ -90,9 +100,7 @@ test('saves the view with photo and light as a picture (SIM-64)', async ({ page 
       };
     }, png);
     // the light is part of the picture: same colour as on the page, at the TV strip
-    const light = await page
-      .getByTestId('light')
-      .evaluate((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(640, 250, 1, 1).data]);
+    const light = await lightAt(page);
     expect(light[3]).toBeGreaterThan(200);
     for (const i of [0, 1, 2]) expect(Math.abs(result.tv[i]! - light[i]!)).toBeLessThan(60);
     expect(result.size).toEqual([1280, 800]);
