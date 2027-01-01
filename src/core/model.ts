@@ -141,8 +141,13 @@ export const totalLength = (s: Strip): number =>
     s.sections.reduce((a, q) => a + q.length, 0),
     2,
   );
-/** Rounded up like in the Calculator (SIM-22) */
-export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : matrixPixels(i));
+/** Single LEDs, rounded up like in the Calculator (SIM-22). In a matrix a pixel has as many LEDs as its type groups. */
+export const ledCount = (i: Item): number =>
+  isStrip(i) ? Math.ceil(round(totalLength(i) * i.perM, 6)) : matrixPixels(i) * ledType(i.type).group;
+/** LEDs of a sealed block, null for types without blocks. Visitors count blocks; the density stays in single LEDs, as in the Calculator. */
+export const blockSize = (t: LedType): number | null => (t.form === 'pixel' ? t.group : null);
+/** Pixels per metre, with at most two decimals */
+export const pixelsPerM = (s: Strip): number => round(s.perM / s.group, 2);
 
 /** Pixels as counted by WLED, rounded up like in the Calculator */
 export const pixelCount = (i: Item): number =>

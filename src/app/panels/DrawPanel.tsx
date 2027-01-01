@@ -5,7 +5,9 @@ import { dist, isClosed, path } from '../../core/geometry';
 import {
   defaultDensity,
   isStrip,
+  blockSize,
   ledCount,
+  pixelsPerM,
   ledType,
   matrixSize,
   panelCount,
@@ -137,6 +139,7 @@ function StripFields({ strip }: { strip: Strip }) {
   const { items, selection, scale, change, select, setTool, update } = useApp();
   const others = items.filter((i) => i.id !== strip.id && isStrip(i));
   const type = ledType(strip.type);
+  const block = blockSize(type);
   const section = selection.section;
   const own = section === null ? (strip.sections.length === 1 ? 0 : null) : section;
   const corner = own !== null && strip.sections[own]?.shape === 'line' ? own : null;
@@ -145,8 +148,16 @@ function StripFields({ strip }: { strip: Strip }) {
     <>
       <div className="row g-2">
         <div className="col">
-          <Field label={t('strip.density')}>
-            <NumberInput integer value={strip.perM} min={1} max={2000} options={type.perM} onChange={(perM) => set({ perM }, 'perM')} />
+          <Field label={t(block ? 'strip.blocks' : 'strip.density')}>
+            <NumberInput
+              key={type.id}
+              integer
+              value={block ? Number((strip.perM / block).toFixed(2)) : strip.perM}
+              min={1}
+              max={Math.floor(2000 / (block ?? 1))}
+              options={type.perM}
+              onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
+            />
           </Field>
         </div>
         <div className="col">
@@ -195,7 +206,7 @@ function StripFields({ strip }: { strip: Strip }) {
       )}
       <p className="alert alert-secondary py-2 small mb-2" data-testid="sum">
         {t('strip.sum', { length: format(totalLength(strip)), leds: format(ledCount(strip)), pixels: format(pixelCount(strip)) })}
-        {strip.group > 1 && ` ${t('strip.together', { group: strip.group })}`}
+        {strip.group > 1 && ` ${t('strip.together', { group: strip.group, n: format(pixelsPerM(strip)) })}`}
       </p>
       <div className="d-flex flex-wrap gap-2 mb-3">
         <button

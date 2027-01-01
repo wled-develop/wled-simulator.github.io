@@ -112,3 +112,18 @@ test('LED type: list with drawings, search and keyboard (SIM-20)', async ({ page
   await expect(list).toHaveCount(0);
   await expect(picker).toContainText('WS2811 · 24 V');
 });
+
+test('pixel chain: blocks per metre are entered, each one is a pixel', async ({ page }) => {
+  await page.getByTestId('menu-project').locator('summary').click();
+  await page.getByRole('button', { name: 'Leer neu beginnen' }).click();
+  await tool(page, 'Linie').click();
+  await drag(page, [200, 300], [700, 300]);
+  await page.getByRole('button', { name: /LED-Typ/ }).click();
+  await page.getByRole('option', { name: /Pixel-Kette/ }).click();
+  await expect(page.getByLabel('LEDs pro Meter')).toHaveCount(0);
+  await expect(page.getByLabel('Blöcke pro Meter')).toHaveValue('10');
+  await page.getByLabel('Blöcke pro Meter').fill('5');
+  await page.getByLabel(/Länge in m/).fill('1');
+  await expect(page.getByTestId('sum')).toContainText('1 m, 15 LEDs. WLED steuert 5 Pixel');
+  await expect(page.getByTestId('sum')).toContainText('5 Pixel pro Meter');
+});
