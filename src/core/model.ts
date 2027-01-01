@@ -63,6 +63,8 @@ export interface Strip extends Common {
   perM: number;
   /** segments after the first one, in the order of the data */
   segments: Segment[];
+  /** pixels of the WLED output this strip was imported from, see retyped() */
+  devicePixels?: number;
 }
 /** Way of the data through a grid. Corners are numbered clockwise from the top left. */
 export interface Wiring {
@@ -139,7 +141,7 @@ const round = (v: number, digits: number) => Number(v.toFixed(digits));
 export const totalLength = (s: Strip): number =>
   round(
     s.sections.reduce((a, q) => a + q.length, 0),
-    2,
+    3,
   );
 /** Single LEDs, rounded up like in the Calculator (SIM-22). In a matrix a pixel has as many LEDs as its type groups. */
 export const ledCount = (i: Item): number => {
@@ -163,6 +165,40 @@ export const pixelsPerM = (s: Strip): number => round(s.perM / s.group, 2);
 export const pixelCount = (i: Item): number =>
   isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : matrixPixels(i);
 
+/** Length that gives exactly this number of pixels: in whole centimetres if possible, otherwise in millimetres */
+export function lengthFor(pixels: number, s: Pick<Strip, 'perM' | 'group'>): number {
+  const exact = round((pixels * s.group) / s.perM, 6);
+  const gives = (length: number) => Math.ceil(round((length * s.perM) / s.group, 6)) === pixels;
+  const cm = [Math.floor(round(exact * 100, 4)) / 100, Math.ceil(round(exact * 100, 4)) / 100].find(gives);
+  return cm ?? Math.floor(round(exact * 1000, 3)) / 1000;
+}
+
+/**
+ * New type or density of a strip. One that still has the pixel count of the WLED output it was imported from keeps it and
+ * changes its length instead (TODO 162): the file says how many pixels there are, but neither the product nor its
+ * density. Lengths measured in the photo follow the drawing and stay.
+ */
+export function retyped(strip: Strip, change: Partial<Pick<Strip, 'type' | 'perM' | 'group'>>): Strip {
+  const next = { ...strip, ...change };
+  const pixels = strip.devicePixels;
+  if (pixels !== pixelCount(strip) || strip.sections.some((s) => s.measured)) return next;
+  const target = lengthFor(pixels, next);
+  const factor = target / totalLength(strip);
+  let rest = target;
+  const sections = strip.sections.map((s, k) => {
+    // the last section takes what rounding leaves over
+    const length = k === strip.sections.length - 1 ? round(rest, 3) : round(s.length * factor, 2);
+    rest -= length;
+    const resized = { ...s, length };
+    if (s.shape === 'rect') {
+      const width = round(s.width * factor, 2);
+      setRectSize(resized, width, round(length / 2 - width, 4));
+    }
+    return resized;
+  });
+  return { ...next, sections };
+}
+
 /** Number of LEDs up to the end of each section */
 export function sectionEnds(s: Strip): number[] {
   const leds = pixelCount(s) * s.group;
@@ -180,7 +216,7 @@ export const inWledOrder = (items: Item[]): Item[] => [...items.filter(isMatrix)
 export const setRectSize = (s: Section, width: number, height: number): void => {
   s.width = width;
   s.height = height;
-  s.length = round(2 * (width + height), 2);
+  s.length = round(2 * (width + height), 3);
 };
 
 export const newSection = (shape: Shape, points: Pt[], length = 2): Section => ({

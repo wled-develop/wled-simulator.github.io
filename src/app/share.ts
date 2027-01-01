@@ -1,3 +1,4 @@
+import { isStrip } from '../core/model';
 import { writeProject, type SavedProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
 
@@ -15,11 +16,19 @@ export const isShareId = (v: string): boolean => /^\d{14}[A-Za-z0-9]{10}$/.test(
 
 export type ShareError = 'failed' | 'busy' | 'tooBig';
 
-/** What gets into the link. The own photo only if the visitor wants it (SIM-63); notes of a WLED import never (SIM-54). */
+/**
+ * What gets into the link. The own photo only if the visitor wants it (SIM-63); notes of a WLED import never (SIM-54),
+ * nor the pixel counts it keeps for editing: the server refuses fields it does not know.
+ */
 export function sharedProject(p: SavedProject, withPhoto: boolean): string {
   const dropped = p.photo !== null && !withPhoto;
   // the scale belongs to the photo
-  return writeProject({ ...p, importNotes: [], ...(dropped ? { photo: null, scale: null } : {}) }, DEFAULT_VERSION);
+  const items = p.items.map((i) => {
+    if (!isStrip(i)) return i;
+    const { devicePixels: _, ...strip } = i;
+    return strip;
+  });
+  return writeProject({ ...p, items, importNotes: [], ...(dropped ? { photo: null, scale: null } : {}) }, DEFAULT_VERSION);
 }
 
 /** AbortSignal.timeout() is missing in Safari before 16 */

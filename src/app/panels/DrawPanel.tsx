@@ -15,6 +15,7 @@ import {
   pixelCount,
   setRectSize,
   SHAPES,
+  retyped,
   totalLength,
   type Item,
   type Matrix,
@@ -156,7 +157,7 @@ function StripFields({ strip }: { strip: Strip }) {
             min={1}
             max={Math.floor(MAX_PER_M / (block ?? 1))}
             options={block ? [] : type.perM}
-            onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
+            onChange={(n) => update(strip.id, (i) => retyped(i as Strip, { perM: n * (block ?? 1) }), `perM-${strip.id}`)}
           />
         </Field>
       </div>
@@ -353,7 +354,7 @@ function Details({ item }: { item: Item }) {
           labelId={typeLabel}
           onPick={(type) =>
             update(item.id, (i) =>
-              isStrip(i) ? { ...i, type: type.id, perM: defaultDensity(type), group: type.group } : { ...i, type: type.id },
+              isStrip(i) ? retyped(i, { type: type.id, perM: defaultDensity(type), group: type.group }) : { ...i, type: type.id },
             )
           }
         />

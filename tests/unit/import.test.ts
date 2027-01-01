@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { sharedProject } from '../../src/app/share';
 import { importConfig } from '../../src/core/import';
-import { isStrip, LED_TYPES, newMatrix, pixelCount, type Matrix } from '../../src/core/model';
+import {
+  isStrip,
+  LED_TYPES,
+  newMatrix,
+  pixelCount,
+  retyped,
+  setRectSize,
+  totalLength,
+  type Matrix,
+  type Strip,
+} from '../../src/core/model';
 import { readProject, writeProject } from '../../src/core/project';
 import { engineConfig, outputs } from '../../src/core/wled';
 
@@ -47,6 +58,62 @@ describe('import of a WLED configuration (SIM-52)', () => {
       for (let len = 1; len <= 2100; len++) if (pixelCount(read([bus(0, len, { type })])!.items[0]!) !== len) wrong.push(len);
       expect(wrong).toEqual([]);
     }
+  });
+
+  it('keeps the pixels of the device when type or density are corrected (TODO 162)', () => {
+    const strip = read([bus(0, 300)])!.items[0] as Strip;
+    expect([totalLength(strip), pixelCount(strip)]).toEqual([5, 300]);
+    const other = retyped(strip, { type: 'ws2811-24v', perM: 60, group: 6 });
+    expect([totalLength(other), pixelCount(other)]).toEqual([30, 300]);
+    expect(totalLength(retyped(other, { type: strip.type, perM: 30, group: 1 }))).toBe(10);
+  });
+
+  it('keeps them for every type and for densities that no whole centimetre fits', () => {
+    for (const perM of [1, 10, 30, 74, 96, 144, 332, 528, 999])
+      for (let pixels = 1; pixels <= 1200; pixels++) {
+        const strip = { ...(read([bus(0, pixels)])!.items[0] as Strip) };
+        expect(pixelCount(retyped(strip, { perM }))).toBe(pixels);
+      }
+  });
+
+  it('keeps them across several sections and rectangles', () => {
+    const imported = read([bus(0, 300)])!.items[0] as Strip;
+    const line = imported.sections[0]!;
+    const rect = { ...line, shape: 'rect' as const };
+    setRectSize(rect, 0.6, 0.4);
+    const strip = { ...imported, sections: [{ ...line, length: 3 }, rect] };
+    expect(pixelCount(strip)).toBe(300);
+    const next = retyped(strip, { perM: 144 });
+    expect(pixelCount(next)).toBe(300);
+    const [a, b] = next.sections;
+    expect(a!.length).toBeCloseTo(1.25, 2);
+    expect(b!.length).toBeCloseTo(2 * (b!.width + b!.height), 3);
+    expect(b!.width / b!.height).toBeCloseTo(1.5, 1);
+  });
+
+  it('leaves the length once the visitor has changed it, and a measured one', () => {
+    const strip = read([bus(0, 300)])!.items[0] as Strip;
+    const section = strip.sections[0]!;
+    const shorter = { ...strip, sections: [{ ...section, length: 2 }] };
+    expect(totalLength(retyped(shorter, { perM: 30 }))).toBe(2);
+    const measured = { ...strip, sections: [{ ...section, measured: true }] };
+    expect(totalLength(retyped(measured, { perM: 30 }))).toBe(5);
+  });
+
+  it('keeps that number in the project, but not in a shared link', () => {
+    const project = {
+      items: read([bus(0, 300)])!.items,
+      brightness: 128,
+      photoLevel: 0,
+      glow: 50,
+      photo: null,
+      scene: 'living' as const,
+      scale: null,
+      importNotes: [],
+    };
+    const back = readProject(writeProject(project, '16.1.0'));
+    expect('project' in back && back.project.items[0]).toMatchObject({ devicePixels: 300 });
+    expect(sharedProject(project, false)).not.toContain('devicePixels');
   });
 
   it('takes over LED data only (SIM-54)', () => {

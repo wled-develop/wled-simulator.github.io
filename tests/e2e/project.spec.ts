@@ -211,3 +211,15 @@ test('takes over the LED outputs from a WLED configuration (SIM-52, SIM-54)', as
   await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
   await expect(parts(page)).toHaveCount(2);
 });
+
+test('an imported strip keeps its pixels when type or density are corrected (TODO 162)', async ({ page }) => {
+  const config = { hw: { led: { ins: [{ start: 0, len: 300, pin: [16], order: 0, type: 22 }] } } };
+  await page
+    .getByTestId('project-file')
+    .setInputFiles({ name: 'cfg.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(config)) });
+  await parts(page).getByRole('button').first().click();
+  const sum = page.getByTestId('sum');
+  await expect(sum).toContainText('Zusammen 5 m, 300 LEDs. WLED steuert 300 Pixel');
+  await page.getByLabel('LEDs pro Meter').fill('30');
+  await expect(sum).toContainText('Zusammen 10 m, 300 LEDs. WLED steuert 300 Pixel');
+});

@@ -21,8 +21,7 @@ export const site: SiteConfig = {
   title: { de: 'WLED Effekt-Simulator', en: 'WLED Effect Simulator' },
   languages: ['de', 'en'],
   legal: { privacyAddendum },
-  // switched on with the go-live (step S8)
-  counter: false,
+  counter: true,
 };
 
 /** one colour per letter (G-35), taken from the sequence of the other sites */
