@@ -1,5 +1,5 @@
 {
-  "_comment": "Product hints in step 3 (SIM-75). A hint is shown only if all its conditions fit the drawing. Facts only from the shop pages (read on 2027-01-01). types: LED types the shop names, every strip must have one of them. oneVoltage: a controller has one power path. currentMax: ampere at full brightness, all channels. outputsMax: number of data and clock lines. The V43 has 2 data and 2 clock outputs, all 4 can be used for data (owner, 2027-01-01). The shop does not state types and current of the mini: there the values of the V43 are used. Set enabled to false to hide a hint.",
+  "_comment": "Product hints in step 3 (SIM-75). A hint is shown only if all its conditions fit the drawing. Facts only from the shop pages (read on 2027-01-01). types: LED types the shop names, every strip must have one of them. oneVoltage: a controller has one power path. currentMax: ampere at full brightness, all channels; null if the LED power does not run through the controller. outputsMax: number of data and clock lines. The V43 has 2 data and 2 clock outputs, all 4 can be used for data (owner, 2027-01-01). The mini takes the same types; it has no power path for the LEDs, they are powered separately (owner, 2027-01-01): no current limit (currentMax null) and the parts may differ in voltage. Set enabled to false to hide a hint.",
   "label": {
     "de": "Passende Controller aus dem MyHome-Control Shop",
     "en": "Matching controllers from the MyHome-Control shop"
@@ -56,12 +56,12 @@
         "en": "ABC! WLED controller mini (5–24 V)"
       },
       "text": {
-        "de": "Kleiner Controller mit Pegelwandler und 4 Ausgängen; die Anschlüsse löten Sie selbst an.",
-        "en": "Small controller with a level shifter and 4 outputs; you solder the connections yourself."
+        "de": "Kleiner Controller mit Pegelwandler und 4 Ausgängen; die LEDs versorgen Sie separat, die Anschlüsse löten Sie selbst an.",
+        "en": "Small controller with a level shifter and 4 outputs; the LEDs are powered separately and you solder the connections yourself."
       },
       "when": {
-        "oneVoltage": true,
-        "currentMax": 13,
+        "oneVoltage": false,
+        "currentMax": null,
         "outputsMax": 4
       }
     }
