@@ -112,10 +112,12 @@ describe('product hints (SIM-75)', () => {
     expect(ids([plain])).toEqual(both);
     expect(ids([plain, strip('tm1814-rgbw-12v', 60)])).toEqual([]);
     expect(ids([plain, strip('ws2815-12v', 60)])).toEqual([]);
-    expect(ids(Array.from({ length: 3 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual(['controller-mini']);
+    expect(ids(Array.from({ length: 4 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual(both);
     expect(ids(Array.from({ length: 5 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual([]);
     // a clock line needs an output of its own
-    expect(ids([strip('apa102-5v', 60, 0.5), strip('apa102-5v', 60, 0.5)])).toEqual(['controller-mini']);
+    const clocked = strip('apa102-5v', 60, 0.5);
+    expect(ids([clocked, clocked])).toEqual(both);
+    expect(ids([clocked, clocked, clocked])).toEqual([]);
     expect(ids([plain], [{ ...PRODUCTS.products[0]!, enabled: false }])).toEqual([]);
   });
   it('shows nothing above 13 A, like the Calculator', () => {
