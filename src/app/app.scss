@@ -10,6 +10,13 @@
 .sim-steps {
   margin: 0;
   gap: 0.25rem;
+  // steps and menus fit in one row on tablets, also with wide fonts
+  @media (min-width: 601px) and (max-width: 991px) {
+    gap: 0;
+    .nav-link {
+      padding-inline: 0.6rem;
+    }
+  }
 }
 .sim-label {
   display: block;
