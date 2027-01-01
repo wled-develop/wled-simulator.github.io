@@ -214,7 +214,7 @@ export function App() {
         <p className="small text-body-secondary mt-3">{t('app.accuracy')}</p>
         <p className="small text-body-secondary">
           {t('app.licence')} <a href="https://github.com/wled/WLED">WLED</a> ·{' '}
-          <a href="https://github.com/wled-develop/wled-simulator.github.io">{t('app.source')}</a> ·{' '}
+          <a href="https://github.com/wled-simulator/wled-simulator.github.io">{t('app.source')}</a> ·{' '}
           <a href={`${import.meta.env.BASE_URL}licenses.txt`}>{t('app.licences')}</a>
         </p>
       </main>

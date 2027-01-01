@@ -1,5 +1,5 @@
 Licences of the WLED Simulator and of the software compiled into its WLED engine
-Source code: https://github.com/wled-develop/wled-simulator.github.io
+Source code: https://github.com/wled-simulator/wled-simulator.github.io
 WLED: https://github.com/wled/WLED
 
 1. WLED Simulator and WLED (effects, palettes, segments, state handling)

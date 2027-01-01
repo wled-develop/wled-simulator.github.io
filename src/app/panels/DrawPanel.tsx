@@ -15,6 +15,7 @@ import {
   pixelCount,
   setRectSize,
   SHAPES,
+  retyped,
   totalLength,
   type Item,
   type Matrix,
@@ -114,7 +115,7 @@ function SectionRow({ strip, index }: { strip: Strip; index: number }) {
       </div>
       {s.shape === 'rect' && (
         <div className="d-flex gap-2 align-items-center small text-body-secondary mb-2 ps-1">
-          <span>{t('section.around', { length: format(s.length) })}</span>
+          <span>{t('section.around', { length: format(s.length, 3) })}</span>
           <select
             className="form-select form-select-sm w-auto ms-auto"
             aria-label={`${name}: ${t('section.start')}`}
@@ -144,7 +145,6 @@ function StripFields({ strip }: { strip: Strip }) {
   const section = selection.section;
   const own = section === null ? (strip.sections.length === 1 ? 0 : null) : section;
   const corner = own !== null && strip.sections[own]?.shape === 'line' ? own : null;
-  const set = (next: Partial<Strip>, key: string) => update(strip.id, (i) => ({ ...i, ...next }) as Strip, `${key}-${strip.id}`);
   return (
     <>
       <div className="sim-short">
@@ -156,7 +156,7 @@ function StripFields({ strip }: { strip: Strip }) {
             min={1}
             max={Math.floor(MAX_PER_M / (block ?? 1))}
             options={block ? [] : type.perM}
-            onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
+            onChange={(n) => update(strip.id, (i) => retyped(i as Strip, { perM: n * (block ?? 1) }), `perM-${strip.id}`)}
           />
         </Field>
       </div>
@@ -199,7 +199,7 @@ function StripFields({ strip }: { strip: Strip }) {
         </select>
       )}
       <p className="alert alert-secondary py-2 small mb-2" data-testid="sum">
-        {t('strip.sum', { length: format(totalLength(strip)), leds: format(ledCount(strip)), pixels: format(pixelCount(strip)) })}
+        {t('strip.sum', { length: format(totalLength(strip), 3), leds: format(ledCount(strip)), pixels: format(pixelCount(strip)) })}
         {strip.group > 1 && ` ${t('strip.together', { group: strip.group, n: format(pixelsPerM(strip)) })}`}
       </p>
       <div className="d-flex flex-wrap gap-2 mb-3">
@@ -353,7 +353,7 @@ function Details({ item }: { item: Item }) {
           labelId={typeLabel}
           onPick={(type) =>
             update(item.id, (i) =>
-              isStrip(i) ? { ...i, type: type.id, perM: defaultDensity(type), group: type.group } : { ...i, type: type.id },
+              isStrip(i) ? retyped(i, { type: type.id, perM: defaultDensity(type), group: type.group }) : { ...i, type: type.id },
             )
           }
         />

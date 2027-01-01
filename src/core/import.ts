@@ -4,13 +4,13 @@ import {
   LED_TYPES,
   matrixSize,
   newMatrix,
+  lengthFor,
   newSection,
   newStrip,
   pixelCount,
   type Item,
   type Matrix,
   type Pins,
-  type Strip,
   type Wiring,
 } from './model';
 import { COLOR_ORDERS, exceeded, lines, MAX_PANELS, maxOutputs, panels, withOutputs } from './wled';
@@ -70,11 +70,6 @@ function typeFor(wledType: number): { id: string; exact: boolean } | null {
   const replaced = REPLACEMENTS[wledType];
   const found = LED_TYPES.find((t) => t.wledType === (replaced ?? wledType));
   return found ? { id: found.id, exact: replaced === undefined } : null; // null: relays, analog strips, HUB75 panels, network
-}
-
-/** Length in whole centimetres that gives exactly this number of pixels */
-function lengthFor(pixels: number, s: Pick<Strip, 'perM' | 'group'>): number {
-  return Math.floor(Number(((pixels * s.group * 100) / s.perM).toFixed(6))) / 100;
 }
 
 const flags = [false, true];
@@ -189,7 +184,7 @@ export function importConfig(json: string, names: Names): Imported | null {
     const y = Math.round((800 * (index + 1)) / (strips.length + 1));
     const size = { perM: defaultDensity(type), group: type.group };
     const line = newSection('line', [[100, y], [right, y]], lengthFor(o.length, size)); // prettier-ignore
-    items.push({ ...newStrip(id, names.strip(id), [line]), ...common(o), ...size });
+    items.push({ ...newStrip(id, names.strip(id), [line]), ...common(o), ...size, devicePixels: o.length });
   });
   return { items, notes: [...notes] };
 }

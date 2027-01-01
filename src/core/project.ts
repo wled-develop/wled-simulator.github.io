@@ -167,6 +167,7 @@ function item(v: unknown, index: number): Item {
       group: ledType(common.type).group, // older projects may have another number (SIM-24)
       perM: wholeBlocks(ledType(common.type), integer(i.perM, 1, MAX_PER_M)),
       segments: i.segments === undefined ? [] : segments(i.segments, sections.length), // files up to format 2 have none
+      ...(i.devicePixels === undefined ? {} : { devicePixels: integer(i.devicePixels, 1, FAR) }),
     } satisfies Strip;
   }
   const [a, b] = list(i.points, 2, 2).map(point);
