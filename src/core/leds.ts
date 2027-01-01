@@ -1,7 +1,15 @@
-import { dist, matrixLeds, sectionLeds } from './geometry';
+import { dist, matrixLeds, outline, pathLength, sectionLeds } from './geometry';
 import { isStrip, ledType, matrixSize, pixelCount, sectionEnds, type Item, type Pt, type Strip } from './model';
 import { segmentsOf } from './segments';
 import { layout } from './wled';
+
+/** LEDs in housings of their own on a cable: 12 mm string, through-hole LED, sealed block */
+const HOUSINGS = { string: 7.5, single: 7, pixel: 12 } as const;
+export type Housing = keyof typeof HOUSINGS;
+export const housingOf = (s: Strip): Housing | null => {
+  const { form } = ledType(s.type);
+  return form in HOUSINGS ? (form as Housing) : null;
+};
 
 /** Where one WLED pixel lights up: single LEDs, or pieces of a continuous line (COB, neon) */
 export interface PixelSpot {
@@ -9,6 +17,8 @@ export interface PixelSpot {
   lines: Pt[][] | null;
   radius: number;
   matrix: boolean;
+  /** only LEDs in housings: what they look like, and for each point the direction (length 1) away from the cable */
+  housing?: { form: Housing; up: Pt[] };
 }
 
 /** All LEDs of a strip in the order of the data */
@@ -40,7 +50,43 @@ export function segmentLines(s: Strip): Pt[][][] {
   });
 }
 
+/** One point per housing. The LEDs of a sealed block sit together in it instead of being spread along the cable. */
+function housingSpots(s: Strip, form: Housing): PixelSpot[] {
+  const all = stripLeds(s);
+  const perHousing = ledType(s.type).group;
+  const ends = sectionEnds(s);
+  // as large as the distance allows, so that neighbours do not cover each other
+  const sizes = s.sections.map((q, k) => {
+    const housings = (ends[k]! - (ends[k - 1] ?? 0)) / perHousing;
+    return Math.max(2.6, Math.min(HOUSINGS[form], (pathLength(outline(q)) / Math.max(1, housings)) * 0.4));
+  });
+  let count = 0;
+  return Array.from({ length: pixelCount(s) }, (_, k) => {
+    const from = k * s.group;
+    const points: Pt[] = [];
+    const up: Pt[] = [];
+    let radius: number = HOUSINGS[form];
+    for (let i = from; i < from + s.group; i += perHousing) {
+      const at = Math.min(i + (perHousing >> 1), from + s.group - 1);
+      const { p, section } = all[at]!;
+      const near = [all[at - 1], all[at + 1]].map((l) => (l?.section === section ? l.p : p));
+      const length = dist(near[0]!, near[1]!) || 1;
+      // the housings of a string point to both sides in turn
+      const side = form === 'string' && count++ % 2 ? -1 : 1;
+      const n: Pt = [(side * (near[1]![1] - near[0]![1])) / length, (side * (near[0]![0] - near[1]![0])) / length];
+      if (!n[0] && !n[1]) n[1] = -side;
+      radius = Math.min(radius, sizes[section]!);
+      const away = form === 'string' ? 2 * sizes[section]! : 0;
+      points.push([p[0] + n[0] * away, p[1] + n[1] * away]);
+      up.push(n);
+    }
+    return { points, lines: null, radius, matrix: false, housing: { form, up } };
+  });
+}
+
 function stripSpots(s: Strip): PixelSpot[] {
+  const housing = housingOf(s);
+  if (housing) return housingSpots(s, housing);
   const pixels = pixelCount(s);
   const all = stripLeds(s);
   const continuous = ['cob', 'neon'].includes(ledType(s.type).form);

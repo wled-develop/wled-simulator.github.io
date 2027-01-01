@@ -1,5 +1,5 @@
 import { corners, outline, panelBoxes } from '../core/geometry';
-import type { PixelSpot } from '../core/leds';
+import { housingOf, type Housing, type PixelSpot } from '../core/leds';
 import { AREA, isStrip, type Item, type Pt } from '../core/model';
 
 export interface Look {
@@ -27,6 +27,23 @@ type Rgb = [number, number, number];
 /** LEDs that are off */
 const OFF_STRIP: Rgb = [23, 26, 32];
 const OFF_MATRIX: Rgb = [69, 75, 89];
+/** milky domes and the clear cover of sealed blocks */
+const OFF_DOME: Rgb = [112, 117, 124];
+const OFF_COVER: Rgb = [62, 67, 74];
+/** cables of LEDs in housings: colours from the outside to the inside, with their widths; the last one of `single` leaves two wires */
+const CABLES: Record<Housing, [string, number][]> = {
+  string: [['#2f7a50', 3.5]],
+  single: [
+    ['#b7bbc0', 4],
+    ['#23262b', 2],
+  ],
+  pixel: [
+    ['#14171a', 5],
+    ['#50575e', 1],
+  ],
+};
+/** three LEDs in a sealed block */
+const TRIANGLE = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6].map((a): Pt => [Math.cos(a) * 0.4, Math.sin(a) * 0.4]);
 
 /** Screen colour of a pixel (0xWWRRGGBB) or null if it is off; the white channel is mixed in */
 export function screenColor(value: number, brightness: number): Rgb | null {
@@ -77,6 +94,7 @@ export class LightRenderer {
     c.fillStyle = photo < 0 ? `rgba(255,255,255,${-photo * 0.85})` : `rgba(4,6,12,${photo * 0.95})`;
     c.fillRect(0, 0, AREA.width, AREA.height);
     this.#bodies(items, look.emphasize);
+    this.#housings(spots, look.emphasize);
     const colors = spots.map((_, i) => screenColor(pixels[i] ?? 0, brightness));
     if (look.glow > 0) this.#glow(spots, colors, look.glow / 100);
     this.#leds(spots, colors);
@@ -87,6 +105,11 @@ export class LightRenderer {
     const c = this.#to;
     c.lineCap = c.lineJoin = 'round';
     const shapes = items.flatMap((i): { points: Pt[]; matrix: boolean }[] => {
+      const housing = isStrip(i) && housingOf(i);
+      if (housing) {
+        for (const s of i.sections) this.#cable(outline(s), housing, emphasize);
+        return [];
+      }
       if (isStrip(i)) return i.sections.map((s) => ({ points: outline(s), matrix: false }));
       return panelBoxes(i).map((box) => {
         const c = corners(box);
@@ -106,6 +129,77 @@ export class LightRenderer {
       c.strokeStyle = `rgba(228,232,240,${emphasize ? 0.5 : 0.2})`;
       c.stroke();
     }
+  }
+
+  #cable(points: Pt[], form: Housing, emphasize: boolean): void {
+    const c = this.#to;
+    this.#trace(points);
+    c.globalAlpha = emphasize ? 1 : 0.6;
+    for (const [color, width] of [[`rgba(228,232,240,${emphasize ? 0.55 : 0.2})`, 7] as const, ...CABLES[form]]) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  /** What holds the LEDs: dark body of a string, collar of a through-hole LED, sealed block with two ears */
+  #housings(spots: PixelSpot[], emphasize: boolean): void {
+    const c = this.#to;
+    c.beginPath();
+    for (const { points, radius: r, housing } of spots) {
+      if (!housing) continue;
+      points.forEach(([x, y], i) => {
+        const [ux, uy] = housing.up[i]!;
+        if (housing.form === 'string') {
+          // from the cable to the dome, a little narrower than the dome
+          const w = r * 0.85;
+          const d = 2 * r;
+          c.moveTo(x + uy * w, y - ux * w);
+          c.lineTo(x - uy * w, y + ux * w);
+          c.lineTo(x - uy * w - ux * d, y + ux * w - uy * d);
+          c.lineTo(x + uy * w - ux * d, y - ux * w - uy * d);
+          c.closePath();
+          return;
+        }
+        this.#dot(x, y, r * (housing.form === 'single' ? 1.2 : 1));
+        if (housing.form === 'single') return;
+        for (const side of [-1, 1]) this.#dot(x + side * (ux - uy) * r * 0.75, y + side * (uy + ux) * r * 0.75, r * 0.28);
+      });
+    }
+    c.globalAlpha = emphasize ? 1 : 0.6;
+    c.lineWidth = 1.5;
+    c.strokeStyle = 'rgba(228,232,240,.5)';
+    c.stroke();
+    c.fillStyle = '#2b3036';
+    c.fill();
+    c.globalAlpha = 1;
+  }
+
+  /** Adds a circle to the current path */
+  #dot(x: number, y: number, radius: number): void {
+    this.#to.moveTo(x + radius, y);
+    this.#to.arc(x, y, radius, 0, 7);
+  }
+
+  #dots(points: Pt[], radius: number, color: string): void {
+    this.#to.fillStyle = color;
+    this.#to.beginPath();
+    for (const [x, y] of points) this.#dot(x, y, radius);
+    this.#to.fill();
+  }
+
+  /** The lit part of LEDs in housings */
+  #housed({ points, radius: r, housing }: PixelSpot, on: Rgb | null): void {
+    if (housing!.form !== 'pixel') {
+      this.#dots(points, r, ledColor(on, OFF_DOME));
+      // the chip shines through the milky dome
+      if (on) this.#dots(points, r * 0.4, ledColor(on.map((v) => Math.round(v + (Math.max(...on) - v) * 0.4)) as Rgb, OFF_DOME));
+      return;
+    }
+    this.#dots(points, r * 0.82, ledColor(on && (on.map((v) => Math.round(v * 0.6)) as Rgb), OFF_COVER));
+    const leds = points.flatMap(([x, y]) => TRIANGLE.map(([dx, dy]): Pt => [x + dx * r, y + dy * r]));
+    this.#dots(leds, r * 0.27, ledColor(on, OFF_DOME));
   }
 
   #glow(spots: PixelSpot[], colors: (Rgb | null)[], strength: number): void {
@@ -136,7 +230,9 @@ export class LightRenderer {
   #leds(spots: PixelSpot[], colors: (Rgb | null)[]): void {
     const c = this.#to;
     c.globalCompositeOperation = 'source-over';
-    spots.forEach(({ points, lines, radius, matrix }, i) => {
+    spots.forEach((spot, i) => {
+      const { points, lines, radius, matrix } = spot;
+      if (spot.housing) return this.#housed(spot, colors[i] ?? null);
       const color = ledColor(colors[i] ?? null, matrix ? OFF_MATRIX : OFF_STRIP);
       if (lines) {
         c.strokeStyle = color;
@@ -147,13 +243,7 @@ export class LightRenderer {
         }
         return;
       }
-      c.fillStyle = color;
-      c.beginPath();
-      for (const [x, y] of points) {
-        c.moveTo(x + radius, y);
-        c.arc(x, y, radius, 0, 7);
-      }
-      c.fill();
+      this.#dots(points, radius, color);
     });
   }
 

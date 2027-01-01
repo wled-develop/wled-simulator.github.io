@@ -122,7 +122,8 @@ export interface LedType {
 }
 export const LED_TYPES = types as LedType[];
 export const ledType = (id: string): LedType => LED_TYPES.find((t) => t.id === id) ?? LED_TYPES[0]!;
-export const defaultDensity = (t: LedType): number => (t.perM.includes(60) || t.perM.length === 0 ? 60 : t.perM[0]!);
+/** Types without a fixed density are single housings on a cable: 10 of them per metre, like the 12 mm string */
+export const defaultDensity = (t: LedType): number => (t.perM.includes(60) ? 60 : (t.perM[0] ?? 10 * t.group));
 
 export const isStrip = (i: Item): i is Strip => i.kind === 'strip';
 export const isMatrix = (i: Item): i is Matrix => i.kind === 'matrix';

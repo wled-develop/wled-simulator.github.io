@@ -17,9 +17,11 @@ import {
 import { along, dist, firstPoint, lastPoint, matrixLeds, outline, path, sectionLeds, startAt } from '../../src/core/geometry';
 import { pixelSpots } from '../../src/core/leds';
 import {
+  defaultDensity,
   inWledOrder,
   LED_TYPES,
   ledCount,
+  ledType,
   newMatrix,
   newSection,
   newStrip,
@@ -83,6 +85,44 @@ describe('sizes and pixels', () => {
     expect(spots[4]!.lines![0]![0]![0]).toBeGreaterThan(150);
     expect(Math.max(...ends(3))).toBeLessThanOrEqual(100);
     expect(spots[0]!.lines![0]!.at(-1)).toEqual(spots[1]!.points[0]);
+  });
+});
+
+describe('LEDs in housings', () => {
+  const on = (type: string, more: Partial<Strip> = {}) => {
+    const t = ledType(type);
+    const strip: Strip = { ...newStrip(1, 'A', [line([0, 100], [400, 100], 2)]), type, perM: defaultDensity(t), group: t.group, ...more };
+    return { strip, spots: pixelSpots([strip]) };
+  };
+
+  it('keeps the three LEDs of a sealed block together in one housing', () => {
+    const { strip, spots } = on('pixel-ws2818-12v');
+    expect([strip.perM, ledCount(strip), spots.length]).toEqual([30, 60, 20]);
+    expect(spots.every((s) => s.points.length === 1 && s.housing?.form === 'pixel')).toBe(true);
+    expect(spots[0]!.points[0]).toEqual([10, 100]);
+    expect(on('pixel-ws2818-12v', { group: 6 }).spots[0]!.points).toHaveLength(2);
+  });
+
+  it('lets the LEDs of a string point to both sides of the cable in turn', () => {
+    const { spots } = on('string-ws2811-12v');
+    const sides = spots.map((s) => Math.sign(s.points[0]![1] - 100));
+    expect(sides.slice(0, 4)).toEqual([-1, 1, -1, 1]);
+    expect(spots[1]!.housing!.up[0]![1]).toBeCloseTo(1);
+  });
+
+  it('draws single LEDs on the cable, smaller when they are close together', () => {
+    const { spots } = on('apa106-5v');
+    expect(spots).toHaveLength(20);
+    expect(spots[0]!.points[0]).toEqual([10, 100]);
+    expect(spots[0]!.radius).toBe(7);
+    expect(on('apa106-5v', { perM: 60 }).spots[0]!.radius).toBeLessThan(3);
+  });
+
+  it('works with one LED only', () => {
+    for (const type of ['string-ws2811-5v', 'apa106-5v', 'pixel-ws2818-12v']) {
+      const [spot] = on(type, { perM: 1, sections: [line([0, 100], [400, 100], 0.5)] }).spots;
+      expect(spot!.points.flat().every(Number.isFinite), type).toBe(true);
+    }
   });
 });
 
