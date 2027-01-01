@@ -2,7 +2,7 @@
 
 WLED-Effekte auf der eigenen LED-Anordnung im Browser ansehen. Die Effekte werden nicht nachgebaut: Der unveränderte Effektcode von WLED läuft als WebAssembly. Stack wie bei den anderen WLED-Werkzeugen: Vite + React 19 + TypeScript strict, Bootstrap 5.3, i18next (Vorlage `wled-tools-template`).
 
-**Stand:** Zeichnen, Effekte und Übernahme in WLED funktionieren. Speichern, Teilen, Import einer `cfg.json`, mehrere Matrizen und Segmente innerhalb eines Streifens folgen.
+**Stand:** Zeichnen, Effekte und Übernahme in WLED funktionieren. Ebenso Speichern, Import einer `cfg.json`, mehrere Matrizen, Segmente und Teilen per Link.
 
 ## Aufbau
 

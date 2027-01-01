@@ -347,6 +347,21 @@
   padding: 0.5rem 1rem 0.25rem;
 }
 
+.sim-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  &:focus {
+    outline: none;
+  }
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+  }
+}
+
 // ---- LED type list with drawings, as in the Calculator
 .wled-tp {
   position: relative;
