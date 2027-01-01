@@ -9,7 +9,7 @@ export interface Product {
   url: string;
   name: { de: string; en: string };
   text: { de: string; en: string };
-  when: { oneVoltage: boolean; currentMax: number; outputsMax: number };
+  when: { oneVoltage: boolean; currentMax: number | null; outputsMax: number };
 }
 export const PRODUCTS: { label: Product['name']; types: string[]; products: Product[] } = data;
 
@@ -24,6 +24,9 @@ export function productHints(items: Item[], list = PRODUCTS.products): Product[]
   const voltages = new Set(items.map((i) => ledType(i.type).voltage)).size;
   return list.filter(
     ({ enabled, when }) =>
-      enabled && (!when.oneVoltage || voltages === 1) && maxCurrent(items) <= when.currentMax && outputCount(items) <= when.outputsMax,
+      enabled &&
+      (!when.oneVoltage || voltages === 1) &&
+      (when.currentMax === null || maxCurrent(items) <= when.currentMax) &&
+      outputCount(items) <= when.outputsMax,
   );
 }

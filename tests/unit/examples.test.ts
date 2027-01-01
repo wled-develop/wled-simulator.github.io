@@ -111,7 +111,8 @@ describe('product hints (SIM-75)', () => {
     expect(ids([])).toEqual([]);
     expect(ids([plain])).toEqual(both);
     expect(ids([plain, strip('tm1814-rgbw-12v', 60)])).toEqual([]);
-    expect(ids([plain, strip('ws2815-12v', 60)])).toEqual([]);
+    // only the mini takes parts with different voltages: it does not power the LEDs
+    expect(ids([plain, strip('ws2815-12v', 60)])).toEqual(['controller-mini']);
     expect(ids(Array.from({ length: 4 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual(both);
     expect(ids(Array.from({ length: 5 }, () => strip('ws2812b-5v', 60, 0.5)))).toEqual([]);
     // a clock line needs an output of its own
@@ -120,13 +121,13 @@ describe('product hints (SIM-75)', () => {
     expect(ids([clocked, clocked, clocked])).toEqual([]);
     expect(ids([plain], [{ ...PRODUCTS.products[0]!, enabled: false }])).toEqual([]);
   });
-  it('shows nothing above 13 A, like the Calculator', () => {
+  it('offers no controller with a power path above 13 A, like the Calculator', () => {
     expect(maxCurrent([plain])).toBeCloseTo((30.8 / 150 / 5) * 120, 5);
     expect(ids([strip('ws2812b-5v', 60, 5.2)])).toEqual(both); // 12.8 A
-    expect(ids([strip('ws2812b-5v', 60, 5.4)])).toEqual([]); // 13.3 A
-    expect(ids(items('panels'))).toEqual([]); // 42 A
+    expect(ids([strip('ws2812b-5v', 60, 5.4)])).toEqual(['controller-mini']); // 13.3 A
+    expect(ids(items('panels'))).toEqual(['controller-mini']); // 42 A
     const small = { ...matrix, type: 'ws2811-24v' };
     expect(maxCurrent([small])).toBeCloseTo((6 * ((ledType('ws2811-24v').maxPower150 / 150) * 256)) / 24, 5);
-    expect(ids([small])).toEqual([]); // 1536 LEDs, 13.9 A
+    expect(ids([small])).toEqual(['controller-mini']); // 1536 LEDs, 13.9 A
   });
 });

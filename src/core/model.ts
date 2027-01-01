@@ -53,7 +53,7 @@ interface Common extends Look {
   /** second pin of types with a clock line */
   clockGpio: number | null;
   colorOrder: string;
-  /** LEDs that light up together as one pixel; fixed by the type (SIM-24) */
+  /** LEDs that light up together as one pixel. Strips: fixed by the type (SIM-24); a matrix takes the value of its type and ignores this field */
   group: number;
 }
 /** A chain of sections that WLED controls as one strip */
