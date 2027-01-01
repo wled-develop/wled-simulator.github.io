@@ -11,7 +11,6 @@ import {
   type Item,
   type Matrix,
   type Pins,
-  type Strip,
   type Wiring,
 } from './model';
 import { COLOR_ORDERS, exceeded, lines, MAX_PANELS, maxOutputs, panels, withOutputs } from './wled';

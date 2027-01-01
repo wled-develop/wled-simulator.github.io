@@ -25,7 +25,8 @@ export function sharedProject(p: SavedProject, withPhoto: boolean): string {
   // the scale belongs to the photo
   const items = p.items.map((i) => {
     if (!isStrip(i)) return i;
-    const { devicePixels: _, ...strip } = i;
+    const strip = { ...i };
+    delete strip.devicePixels;
     return strip;
   });
   return writeProject({ ...p, items, importNotes: [], ...(dropped ? { photo: null, scale: null } : {}) }, DEFAULT_VERSION);

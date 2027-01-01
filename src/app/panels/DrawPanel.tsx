@@ -145,7 +145,6 @@ function StripFields({ strip }: { strip: Strip }) {
   const section = selection.section;
   const own = section === null ? (strip.sections.length === 1 ? 0 : null) : section;
   const corner = own !== null && strip.sections[own]?.shape === 'line' ? own : null;
-  const set = (next: Partial<Strip>, key: string) => update(strip.id, (i) => ({ ...i, ...next }) as Strip, `${key}-${strip.id}`);
   return (
     <>
       <div className="sim-short">
