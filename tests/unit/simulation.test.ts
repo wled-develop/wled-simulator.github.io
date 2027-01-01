@@ -5,6 +5,7 @@ import { pixelSpots } from '../../src/core/leds';
 import { newMatrix, newSection, newStrip, type Matrix, type Project } from '../../src/core/model';
 import { dividedAtSections, withLook, withSegmentStart } from '../../src/core/segments';
 import { sampleItems } from '../../src/core/sample';
+import { Engine } from '../../src/engine/engine';
 import { FRAME_MS, MAX_SEGMENTS, Simulation } from '../../src/engine/simulation';
 import { glowColor, ledColor, screenColor } from '../../src/render/light';
 
@@ -27,6 +28,14 @@ describe('simulation', () => {
     expect(s.pixels()).toHaveLength(MAX_SEGMENTS * 204);
     expect(lit(s)).toBeGreaterThan(MAX_SEGMENTS * 200);
     expect(s.sync({ items, brightness: 200 }, true)).toBe(false);
+  });
+
+  it('has the same limit for segments as the engine', async () => {
+    const engine = await Engine.load();
+    engine.configure({ leds: [{ start: 0, len: 400 }] });
+    engine.setState({ seg: Array.from({ length: 80 }, (_, id) => ({ id, start: id * 5, stop: id * 5 + 5 })) });
+    const seg = engine.getState().seg as { stop: number }[];
+    expect(seg.filter((s) => s.stop > 0)).toHaveLength(MAX_SEGMENTS);
   });
 
   it('refuses an empty drawing and more pixels than WLED can handle', async () => {

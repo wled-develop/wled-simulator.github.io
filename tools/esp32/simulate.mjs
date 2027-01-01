@@ -1,10 +1,15 @@
 // Simulator side of the comparison with a real ESP32: checksum of every frame of every effect.
 //   node tools/esp32/simulate.mjs <strip300|matrix16> <frames> <result.json> [effect ids, comma separated] [from dump]
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
-import factory from '../../src/engine/generated/wled-16.1.0.mjs';
+import { engineTag, isCurrent } from '../../scripts/engine-lib.mjs';
 import { job } from './jobs.mjs';
 
+const version = Object.keys(JSON.parse(readFileSync('engine/versions.json', 'utf8'))).at(-1);
+if (!isCurrent(version)) throw new Error('Engine fehlt oder ist veraltet: npm run engine:get');
+const { default: factory } = await import(`../../src/engine/generated/wled-${version}.mjs`);
+
+if (process.argv.length < 5) throw new Error('simulate.mjs <strip300|matrix16> <frames> <result.json> [effect ids] [from] [dump]');
 const [setup, frames, out, only, from = 0, dump = 0] = process.argv.slice(2);
 const first = await factory();
 const effects = [];
@@ -34,7 +39,7 @@ for (const { id, name } of effects) {
     crcs.push(crc32(new Uint8Array(rgb.buffer)).toString(16).padStart(8, '0'));
     if (f >= Number(from) && f < Number(from) + Number(dump)) pixels[f] = [...rgb].map((c) => c.toString(16).padStart(6, '0')).join('');
   }
-  result[id] = { name, crcs, pixels };
+  result[id] = { name, job: j, crcs, pixels };
 }
-writeFileSync(out, JSON.stringify(result));
+writeFileSync(out, JSON.stringify({ engine: engineTag(version), effects: result }));
 console.log(`${Object.keys(result).length} Effekte`);

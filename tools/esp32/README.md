@@ -16,15 +16,26 @@ Die übrigen Effekte unterscheiden sich nur im zufälligen Startwert, der am Ger
 - **Stream 2, PS Ghost Rider:** Zufallswerte, die vor dem Programmstart gezogen werden (`prng`, `_randomPalette`), hängen von der Reihenfolge der Dateien beim Linken ab.
 - **PS Fuzzy Noise:** Startwert aus `rand()` der jeweiligen C-Bibliothek.
 
-Der Vergleich hat einen echten Unterschied gefunden: Die Engine war mit `BOARD_HAS_PSRAM` gebaut und zeigte „Popcorn“ auf der Matrix mit 4 statt 7 Punkten je Spalte. Seitdem rechnet sie wie der übliche ESP32 ohne PSRAM (Entscheidung Inhaber 2027-01-01): 32 Segmente und 64 KB Effektdaten. Braucht ein Effekt auf einer sehr großen Matrix mehr, zeigt WLED nur eine Farbe (mit Standardreglern „Soap“ bei 128 × 128, nicht bei 64 × 64).
+Der Vergleich hat einen echten Unterschied gefunden: Die Engine war mit `BOARD_HAS_PSRAM` gebaut und zeigte „Popcorn“ auf der Matrix mit 4 statt 7 Punkten je Spalte. Seitdem gelten die Segmentgrenzen des üblichen ESP32 ohne PSRAM (Entscheidung Inhaber 2027-01-01): 32 Segmente und zusammen 64 KB Effektdaten. Das ändert auch „Fireworks Starburst“ und „Fireworks 1D“ auf langen Streifen.
 
-Nicht geprüft: andere Reglerstellungen und Paletten, Ton (ohne Audio-Usermod), RGBW und CCT, Übergänge, mehrere Segmente, ESP32-S3/C3/ESP8266, Aussehen echter LEDs.
+**Einordnung:** Auf dem Streifen zeigen 61 Effekte ein stehendes Bild, meist weil 2D-Effekte dort nur eine Farbe ausgeben. 210 Effekte sind in mindestens einem Aufbau mit bewegtem Bild verglichen; die übrigen 8 (z. B. „Solid“, „Spots“, „Hiphotic“) stehen mit Standardreglern auch am Gerät.
+
+**Nicht nachgebildet:** die Grenze für LED-Puffer (`MAX_LED_MEMORY`, 85 KB). Die Engine zeigt bis 16.384 Pixel, ein ESP32 schafft weniger.
+
+**Nicht geprüft:** andere Reglerstellungen und Paletten, Ton (ohne Audio-Usermod), RGBW und CCT, Übergänge, mehrere Segmente, ESP32-S3/C3/ESP8266, Aussehen echter LEDs.
 
 ## Ablauf
 
-Den Port immer ausdrücklich angeben. Zuerst den ganzen Flash sichern und prüfen; die Sicherung enthält WLAN-Zugangsdaten und gehört nicht ins Repo (`.engine-cache/` ist ausgenommen). 921600 Baud war mit CH340 unzuverlässig.
+Alles im Hauptordner des Repos ausführen. Gebraucht werden `esptool` ab Version 5, `platformio` und `pyserial`, am besten in einer eigenen Python-Umgebung. Den Port immer ausdrücklich angeben. Alle Dateien gehören nach `.engine-cache/` (nicht in Git), denn **die Sicherung enthält WLAN-Zugangsdaten**.
 
-1. `esptool --port <PORT> --baud 460800 --after no-reset read-flash 0 ALL backup.bin`, danach `verify-flash 0 backup.bin`.
+1. Ganzen Flash sichern und prüfen. Erst weitermachen, wenn die Prüfung gelingt. 921600 Baud war mit CH340 unzuverlässig; bei Lesefehlern in kleineren Blöcken lesen. `--after no-reset` verhindert, dass WLED dazwischen startet und seinen Speicher ändert.
+
+   ```
+   mkdir -p .engine-cache/esp32-backup
+   esptool --port <PORT> --baud 460800 --after no-reset read-flash 0 0x400000 .engine-cache/esp32-backup/backup.bin
+   esptool --port <PORT> --baud 460800 --after no-reset verify-flash 0 .engine-cache/esp32-backup/backup.bin
+   ```
+
 2. WLED in der Version aus `engine/versions.json` nach `.engine-cache/esp32-src` klonen, `parity_main.cpp` über `wled00/wled_main.cpp` kopieren und `platformio_override.ini` anlegen:
 
    ```ini
@@ -34,14 +45,19 @@ Den Port immer ausdrücklich angeben. Zuerst den ganzen Flash sichern und prüfe
    build_flags = ${env:esp32dev.build_flags} -I "<repo>/tools/esp32" -include parity.h -Wl,--wrap=millis -Wl,--wrap=micros
    ```
 
-3. Mit eigenem `PLATFORMIO_CORE_DIR` und eigenem, leerem `PLATFORMIO_BUILD_CACHE_DIR` bauen: `pio run -e parity`. Der Build-Cache bemerkt Änderungen an `parity.h` nicht.
-4. `firmware.bin` in den aktiven App-Bereich schreiben (meist `0x10000`).
-5. Beide Seiten aufnehmen und vergleichen:
+3. Mit eigenem `PLATFORMIO_CORE_DIR` und eigenem, leerem `PLATFORMIO_BUILD_CACHE_DIR` bauen: `pio run -d .engine-cache/esp32-src -e parity`. Der Build-Cache bemerkt Änderungen an `parity.h` nicht.
+4. In den aktiven App-Bereich schreiben. Nach einer Installation per USB ist das `0x10000`, nach einem Update über die WLED-Seite womöglich der zweite (`app1` in der Partitionstabelle). Meldet sich die Test-Firmware nicht mit `READY`, war es der andere.
 
    ```
-   node tools/esp32/simulate.mjs strip300 2500 sim.json
-   python tools/esp32/device.py <PORT> strip300 2500 esp.json 0,1,2
-   python tools/esp32/compare.py esp.json sim.json
+   esptool --port <PORT> --baud 460800 write-flash 0x10000 .engine-cache/esp32-src/.pio/build/parity/firmware.bin
    ```
 
-6. Sicherung zurückspielen: `write-flash 0 backup.bin`, danach `verify-flash`.
+5. Beide Seiten aufnehmen und vergleichen, ebenso mit `matrix16` (je Aufbau etwa 15 Minuten am Gerät):
+
+   ```
+   node tools/esp32/simulate.mjs strip300 2500 .engine-cache/sim.json
+   python tools/esp32/device.py <PORT> .engine-cache/sim.json .engine-cache/esp.json
+   python tools/esp32/compare.py .engine-cache/esp.json .engine-cache/sim.json
+   ```
+
+6. Sicherung zurückspielen und wie in Schritt 1 prüfen: `esptool --port <PORT> --baud 460800 write-flash 0 .engine-cache/esp32-backup/backup.bin`.

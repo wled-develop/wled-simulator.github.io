@@ -11,7 +11,7 @@
     "error": "Die WLED-Effekte konnten nicht geladen werden. Bitte laden Sie die Seite neu.",
     "ready_one": "{{n}} Pixel · WLED {{version}}",
     "ready_other": "{{n}} Pixel · WLED {{version}}",
-    "tooManySegments": "Der Simulator kann höchstens {{max}} Segmente anzeigen (jede Matrix zählt als eines, jeder Streifen als mindestens eines). Bitte entfernen Sie Segmente, oder löschen oder verbinden Sie Streifen.",
+    "tooManySegments": "Der Simulator kann höchstens {{max}} Segmente anzeigen, so viele wie ein üblicher ESP32 (jede Matrix zählt als eines, jeder Streifen als mindestens eines). Bitte entfernen Sie Segmente, oder löschen oder verbinden Sie Streifen.",
     "limit": {
       "pixels": "WLED kann höchstens {{max}} Pixel ansteuern. Bitte verkürzen Sie die Streifen oder verkleinern Sie die Matrix. Leere Plätze zwischen unterschiedlich großen Matrizen zählen mit.",
       "panels": "WLED kann höchstens {{max}} Panels ansteuern, alle Matrizen zusammengezählt. Bitte verringern Sie die Zahl der Panels.",
@@ -275,13 +275,13 @@
     "copy": "Text kopieren",
     "copied": "Kopiert.",
     "copyFailed": "Kopieren nicht möglich. Bitte markieren und kopieren Sie den Text selbst.",
-    "noPreset": "Ein Preset ist gerade nicht möglich: WLED ist nicht geladen, oder die Zeichnung hat zu viele Pixel.",
+    "noPreset": "Ein Preset ist gerade nicht möglich: WLED ist nicht geladen, oder die Zeichnung hat zu viele Pixel oder Segmente.",
     "bigMatrix": "Zu viele Pixel für einen Ausgang (höchstens {{max}}): {{names}}. Erhöhen Sie oben „Ausgänge für diese Matrix“.",
     "tooMany": "{{count}} Ausgänge sind zu viele: Ein ESP32 hat höchstens {{max}}, kleinere Controller weniger. Verbinden Sie Streifen im Schritt 1.",
     "gap": "Ihre Matrizen sind unterschiedlich groß. WLED ordnet sie in einem Feld von {{width}} × {{height}} Pixeln an und zählt die {{gap}} leeren Plätze mit. Deshalb beginnt der erste Streifen erst bei {{start}}: Schalten Sie in WLED „Custom bus start indices“ ein und tragen Sie die Werte bei „Start“ ein.",
     "output": "Ausgang {{n}}: {{text}}",
     "outputs": "Ausgänge für diese Matrix",
     "startLimit": "WLED nimmt auf dieser Seite nur Startwerte bis {{max}} an und lässt sich mit den Werten unten nicht speichern. Verwenden Sie gleich große Matrizen, dann entfallen die leeren Plätze, oder verkleinern Sie die Matrizen.",
-    "segments": "Dieses Preset braucht {{count}} Segmente. Ein ESP8266 kann nur {{small}}, ein ESP32 ohne Zusatzspeicher (PSRAM) nur {{medium}}. Weitere Segmente fehlen dort."
+    "segments": "Dieses Preset braucht {{count}} Segmente. Ein ESP8266 kann nur {{small}}. Weitere Segmente fehlen dort."
   }
 }
