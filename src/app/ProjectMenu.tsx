@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NOTHING } from '../core/edit';
+import { SCENES } from '../core/examples';
 import { importConfig, type ImportNote } from '../core/import';
 import type { Item } from '../core/model';
 import { readProject, writeProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
+import { Menu } from './Menu';
 import { begin, download, shrinkPhoto, viewAsPng } from './picture';
-import { sample } from './start';
+import { SCENE_PICTURES } from './scenes';
+import { example } from './start';
 import { useApp, type Snapshot } from './store';
 
 const MAX_FILE = 50_000_000;
@@ -50,16 +53,7 @@ export function ProjectMenu() {
   const unsaved = useApp((s) => s.unsaved);
   const unreadable = useApp((s) => s.unreadable);
   const [message, setMessage] = useState<{ key: string; error?: boolean; notes?: ImportNote[] } | null>(null);
-  const menu = useRef<HTMLDetailsElement>(null);
   const file = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onPointer = (e: PointerEvent) => {
-      if (!menu.current?.contains(e.target as Node)) menu.current?.removeAttribute('open');
-    };
-    addEventListener('pointerdown', onPointer);
-    return () => removeEventListener('pointerdown', onPointer);
-  }, []);
 
   const open = async (chosen: File) => {
     const current = begin();
@@ -91,14 +85,12 @@ export function ProjectMenu() {
     }
   };
   const save = () => download(new Blob([writeProject(useApp.getState(), DEFAULT_VERSION)], { type: 'application/json' }), 'json');
-  const anew = (items: Item[]) => {
+  const anew = (items: Item[], scene = useApp.getState().scene) => {
     begin(); // a photo still being read belongs to the old project
-    replace({ items, photo: null, scale: null, importNotes: [] });
+    replace({ items, photo: null, scene, scale: null, importNotes: [] });
     setMessage({ key: 'project.replaced' });
   };
   const run = (action: () => void) => {
-    menu.current?.removeAttribute('open');
-    menu.current?.querySelector('summary')?.focus();
     setMessage(null);
     useApp.setState({ unreadable: false });
     action();
@@ -106,21 +98,18 @@ export function ProjectMenu() {
 
   return (
     <>
-      <details
-        className="sim-menu ms-auto"
-        ref={menu}
-        onBlur={(e) => {
-          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute('open');
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !e.currentTarget.open) return;
-          e.stopPropagation(); // Esc also ends the selection on the drawing area
-          e.currentTarget.removeAttribute('open');
-          e.currentTarget.querySelector('summary')?.focus();
-        }}
-      >
-        <summary className="btn btn-outline-secondary dropdown-toggle">{t('project.title')}</summary>
-        <ul className="dropdown-menu show">
+      <div className="sim-menus">
+        <Menu name="examples" title={t('example.title')}>
+          {SCENES.map((scene) => (
+            <li key={scene}>
+              <button type="button" className="dropdown-item sim-example" onClick={() => run(() => anew(example(scene, t), scene))}>
+                <img src={SCENE_PICTURES[scene]} alt="" width={80} height={50} />
+                {t(`example.name.${scene}`)}
+              </button>
+            </li>
+          ))}
+        </Menu>
+        <Menu name="project" title={t('project.title')}>
           <Entry name="save" onClick={() => run(save)} />
           <Entry name="open" onClick={() => run(() => file.current?.click())} />
           <Entry name="import" onClick={() => run(() => file.current?.click())} />
@@ -131,10 +120,9 @@ export function ProjectMenu() {
           </li>
           {photo && <Entry name="removePhoto" onClick={() => run(() => useApp.getState().change({ photo: null }))} />}
           <Entry name="empty" onClick={() => run(() => anew([]))} />
-          <Entry name="sample" onClick={() => run(() => anew(sample(t)))} />
           <li className="sim-menu-note small text-body-secondary">{t(photo ? 'project.notePhoto' : 'project.note')}</li>
-        </ul>
-      </details>
+        </Menu>
+      </div>
       <input
         ref={file}
         type="file"

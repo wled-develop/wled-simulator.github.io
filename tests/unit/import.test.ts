@@ -136,7 +136,7 @@ describe('import of a WLED configuration (SIM-52)', () => {
       '[]',
       '{}',
       '{"hw":null}',
-      writeProject({ items: [], brightness: 1, photoLevel: 0, glow: 0, photo: null, scale: null, importNotes: [] }, '1'),
+      writeProject({ items: [], brightness: 1, photoLevel: 0, glow: 0, photo: null, scene: 'living', scale: null, importNotes: [] }, '1'),
     ])
       expect(importConfig(json, names)).toBeNull();
   });
@@ -144,7 +144,16 @@ describe('import of a WLED configuration (SIM-52)', () => {
   it('gives a project that can be saved and opened again', () => {
     const { items, notes } = read(Array.from({ length: 200 }, (_, i) => bus(i * 9, 9)))!;
     expect(items).toHaveLength(100);
-    const view = { items, brightness: 200, photoLevel: 0, glow: 60, photo: null, scale: null, importNotes: notes };
+    const view = {
+      items,
+      brightness: 200,
+      photoLevel: 0,
+      glow: 60,
+      photo: null,
+      scene: 'living' as const,
+      scale: null,
+      importNotes: notes,
+    };
     expect(readProject(writeProject(view, '16.1.0'))).toEqual({ project: view });
   });
 });

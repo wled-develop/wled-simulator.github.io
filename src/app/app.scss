@@ -303,8 +303,17 @@
 }
 
 // ---- project menu
-.sim-menu {
+.sim-menus {
   position: relative;
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.sim-menu {
+  // on phones both lists open at the right edge of the page, so that they fit
+  @media (min-width: 601px) {
+    position: relative;
+  }
   .dropdown-menu {
     right: 0;
     width: max-content;
@@ -314,6 +323,18 @@
     white-space: normal;
     min-height: 40px;
   }
+}
+.sim-example {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  img {
+    border-radius: 4px;
+  }
+}
+.sim-links a {
+  display: inline-block;
+  padding-block: 0.2rem; // at least 24 px high for fingers
 }
 .sim-menu-note {
   padding: 0.5rem 1rem 0.25rem;

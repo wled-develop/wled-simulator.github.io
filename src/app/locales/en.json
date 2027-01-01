@@ -32,7 +32,6 @@
     "picture": "Save view as picture",
     "removePhoto": "Remove own photo",
     "empty": "Start empty",
-    "sample": "Load the example",
     "note": "Your project is saved automatically in this browser and is not uploaded.",
     "notePhoto": "Your project is saved automatically in this browser and is not uploaded. The project file also contains your photo.",
     "opened": "Project opened. Use “Undo” to return to the previous one.",
@@ -76,7 +75,6 @@
     "label": "Drawing area",
     "photo": "Own photo",
     "ownPhoto": "Your photo",
-    "samplePhoto": "Example room with a TV and a sideboard",
     "photoLevel": "Photo: left pale, middle normal, right dark",
     "pale": "Photo pale",
     "dark": "dark",
@@ -119,11 +117,30 @@
     "strip": "Strip {{n}}",
     "matrix": "Matrix {{n}}"
   },
-  "sample": {
-    "matrix": "Matrix",
-    "tv": "TV",
-    "ceiling": "Ceiling arc",
-    "sideboard": "Sideboard"
+  "example": {
+    "title": "Examples",
+    "name": {
+      "living": "Living room with TV wall",
+      "stairs": "Stairs",
+      "roof": "Roof edge and front door",
+      "panels": "Matrix of 4 panels"
+    },
+    "picture": {
+      "living": "Example room with a TV and a sideboard",
+      "stairs": "Example picture: stairs with eight steps",
+      "roof": "Example picture: house in the evening with gable, door and window",
+      "panels": "Example picture: matrix on a desk"
+    },
+    "part": {
+      "matrix": "Matrix",
+      "tv": "TV",
+      "ceiling": "Ceiling arc",
+      "sideboard": "Sideboard",
+      "steps": "Steps",
+      "eaves": "Roof edge",
+      "garland": "Light string",
+      "door": "Front door"
+    }
   },
   "panel": {
     "parts": "My LEDs",
@@ -283,5 +300,12 @@
     "outputs": "Outputs for this matrix",
     "startLimit": "WLED only accepts start values up to {{max}} on this page and cannot save the values below. Use matrices of the same size, so that there are no empty places, or make the matrices smaller.",
     "segments": "This preset needs {{count}} segments. An ESP8266 can only handle {{small}}. Further segments will be missing there."
+  },
+  "supply": {
+    "title": "Power supply and fuses",
+    "text": "The Calculator works out current, power supply, wires and fuses. LED type and number of LEDs are already filled in; each strip and each matrix is calculated separately:",
+    "part": "Calculate {{name}}: {{leds}} LEDs",
+    "one": "Calculate power supply and fuses",
+    "density": "(the Calculator uses {{density}} instead of {{own}} LEDs/m)"
   }
 }

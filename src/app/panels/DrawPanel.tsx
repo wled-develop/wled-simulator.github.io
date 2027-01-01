@@ -26,6 +26,7 @@ import { TypePicker } from '../components/TypePicker';
 import { Field, NumberInput, PartList } from './fields';
 import { MatrixWiring } from './MatrixWiring';
 import { ScalePanel } from './ScalePanel';
+import { CalculatorLink } from './Supply';
 
 const STARTS = ['topLeft', 'top', 'topRight', 'right', 'bottomRight', 'bottom', 'bottomLeft', 'left'];
 
@@ -347,6 +348,9 @@ function Details({ item }: { item: Item }) {
         />
       </div>
       {isStrip(item) ? <StripFields strip={item} /> : <MatrixFields matrix={item} />}
+      <p className="small">
+        <CalculatorLink item={item}>{t('supply.one')}</CalculatorLink>
+      </p>
       <div className="d-flex justify-content-between">
         <button
           type="button"

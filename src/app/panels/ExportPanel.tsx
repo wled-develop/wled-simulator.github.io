@@ -22,6 +22,7 @@ import { useApp } from '../store';
 import { useNumber } from '../useNumber';
 import { Field, NumberInput } from './fields';
 import { MatrixWiring } from './MatrixWiring';
+import { Supply } from './Supply';
 
 /** MAX_NUM_SEGMENTS (FX.h) of an ESP8266 */
 const SMALL_SEGMENTS = 16;
@@ -263,6 +264,7 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
           </p>
         </>
       )}
+      <Supply items={items} />
     </>
   );
 }

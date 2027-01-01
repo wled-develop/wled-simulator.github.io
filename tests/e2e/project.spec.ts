@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 const pixels = (page: Page) => page.getByRole('status').first();
 const parts = (page: Page) => page.getByTestId('parts').getByRole('listitem');
 const message = (page: Page) => page.getByTestId('project-message');
-async function choose(page: Page, entry: string) {
-  await page.locator('.sim-menu summary').click();
+async function choose(page: Page, entry: string, menu = 'project') {
+  await page.getByTestId(`menu-${menu}`).locator('summary').click();
   await page.getByRole('button', { name: entry, exact: true }).click();
 }
 /** a real photo made in the browser: 2000 x 1000, plain red */
@@ -101,20 +101,48 @@ test('saves the view with photo and light as a picture (SIM-64)', async ({ page 
   }
 });
 
-test('the open menu is accessible, fits on the screen and closes with Esc', async ({ page }) => {
-  const summary = page.locator('.sim-menu summary');
-  await summary.focus();
-  await page.keyboard.press('Enter');
-  const list = page.locator('.sim-menu ul');
-  await expect(list).toBeVisible();
-  const box = (await list.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(list).toBeHidden();
-  await expect(summary).toBeFocused();
+for (const name of ['examples', 'project']) {
+  test(`the open menu "${name}" is accessible, fits on the screen and closes with Esc`, async ({ page }) => {
+    const menu = page.getByTestId(`menu-${name}`);
+    const summary = menu.locator('summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    const list = menu.locator('ul');
+    await expect(list).toBeVisible();
+    const box = (await list.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(summary).toBeFocused();
+  });
+}
+
+test('examples bring their own picture, which survives a reload and "undo" (SIM-71)', async ({ page }) => {
+  await choose(page, 'Treppe', 'examples');
+  const stairs = page.getByAltText('Treppe mit acht Stufen');
+  await expect(stairs).toBeVisible();
+  await expect(parts(page)).toHaveCount(1);
+  await expect(pixels(page)).toContainText('144');
+  await page.waitForFunction(() => localStorage.getItem('wled-simulator-project')?.includes('"scene":"stairs"'));
+  await page.reload();
+  await expect(stairs).toBeVisible();
+  await choose(page, 'Dachkante und Haustür', 'examples');
+  await expect(parts(page)).toHaveCount(3);
+  await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await expect(stairs).toBeVisible();
+});
+
+test('hands LED type and number over to the Calculator and names matching controllers (SIM-74, SIM-75)', async ({ page }) => {
+  await choose(page, 'Treppe', 'examples');
+  await parts(page).first().getByRole('button').click();
+  const target = 'https://wled-calculator.github.io/?led=cob-rgb-24v&n=1728&d=240&lang=de';
+  await expect(page.getByTestId('calculator')).toHaveAttribute('href', target);
+  await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
+  await expect(page.getByTestId('calculator')).toHaveAttribute('href', target);
+  await expect(page.getByTestId('products').getByRole('link')).toHaveCount(2);
 });
 
 test('a file with too many segments does not lock the page, not even after a reload', async ({ page }) => {
@@ -130,7 +158,7 @@ test('a file with too many segments does not lock the page, not even after a rel
   await page.waitForFunction(() => localStorage.getItem('wled-simulator-project') !== null);
   await page.reload();
   await expect(parts(page)).toHaveCount(300);
-  await choose(page, 'Beispiel laden');
+  await choose(page, 'Wohnzimmer mit TV-Wand', 'examples');
   await expect(pixels(page)).toContainText('736');
 });
 
@@ -162,7 +190,7 @@ test('takes over the LED outputs from a WLED configuration (SIM-52, SIM-54)', as
   const warning = page.getByTestId('import-warning');
   await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
   await expect(warning).toContainText('Reversed');
-  await choose(page, 'Beispiel laden');
+  await choose(page, 'Wohnzimmer mit TV-Wand', 'examples');
   await page.getByRole('button', { name: /In WLED übernehmen/ }).click();
   await expect(warning).toHaveCount(0);
   await page.getByRole('button', { name: /Zeichnen/ }).click();

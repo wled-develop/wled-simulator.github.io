@@ -4,10 +4,10 @@ import { endNear, NOTHING, removeSelected, segmentIn } from '../core/edit';
 import { AREA, isStrip, type Pt } from '../core/model';
 import { segmentName } from '../core/segments';
 import type { Simulation } from '../engine/simulation';
-import room from './assets/room.svg';
 import { reach, startGesture, type Gesture, type Hit } from './gestures';
 import { EditIcon } from './icons';
 import { Overlay } from './Overlay';
+import { SCENE_PICTURES } from './scenes';
 import { useApp } from './store';
 import { useLight } from './useSimulation';
 
@@ -75,7 +75,7 @@ function EditBar() {
 /** Drawing area: photo, light, and the overlay that takes all pointer input. */
 export function Stage({ simulation }: { simulation: Simulation | null }) {
   const { t } = useTranslation();
-  const { tool, append, step, photo } = useApp();
+  const { tool, append, step, photo, scene } = useApp();
   const canvas = useRef<HTMLCanvasElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -125,7 +125,7 @@ export function Stage({ simulation }: { simulation: Simulation | null }) {
   return (
     <div className="sim-wrap">
       <div className="sim-stage">
-        <img src={photo ?? room} alt={photo ? t('stage.ownPhoto') : t('stage.samplePhoto')} />
+        <img src={photo ?? SCENE_PICTURES[scene]} alt={photo ? t('stage.ownPhoto') : t(`example.picture.${scene}`)} />
         <canvas ref={canvas} width={AREA.width} height={AREA.height} data-testid="light" />
         <svg
           ref={svg}

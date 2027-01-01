@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { NOTHING, type Selection } from '../core/edit';
+import type { Scene } from '../core/examples';
 import type { ImportNote } from '../core/import';
 import { looks, withLook } from '../core/segments';
 import { followScale, type Scale } from '../core/scale';
@@ -16,8 +17,10 @@ const MERGE_MS = 1000;
 
 /** What "undo" brings back */
 export interface Snapshot extends Project {
-  /** own photo as data URL, null = sample room */
+  /** own photo as data URL, null = picture of the example */
   photo: string | null;
+  /** which example the picture belongs to */
+  scene: Scene;
   /** known distance in the photo (SIM-06) */
   scale: Scale | null;
   /** what the last import from WLED could not take over; belongs to the drawing */
@@ -76,6 +79,7 @@ const snapshot = (s: AppState, next: Partial<Snapshot>): Snapshot => ({
   items: s.items,
   brightness: s.brightness,
   photo: s.photo,
+  scene: s.scene,
   scale: s.scale,
   importNotes: s.importNotes,
   ...(next.photoLevel === undefined ? {} : { photoLevel: s.photoLevel, glow: s.glow }),
@@ -103,6 +107,7 @@ export const useApp = create<AppState>()((set, get) => ({
   flashAccepted: [],
   flashStopped: false,
   photo: null,
+  scene: 'living',
   scale: null,
   importNotes: [],
   photoLevel: 35,
