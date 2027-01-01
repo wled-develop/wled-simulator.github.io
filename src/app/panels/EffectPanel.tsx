@@ -1,9 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isStrip, type Item, type Settings } from '../../core/model';
+import { segmentIn } from '../../core/edit';
+import { isStrip, type Item, type Look, type Settings, type Strip } from '../../core/model';
+import {
+  divided,
+  dividedAtSections,
+  looks,
+  segmentsOf,
+  startLimits,
+  withLook,
+  withoutSegment,
+  withSegmentStart,
+} from '../../core/segments';
+import { canFlash } from '../../engine/flashes';
 import type { Simulation } from '../../engine/simulation';
 import { useApp, useSelected } from '../store';
-import { Field, PartList } from './fields';
+import { Field, NumberInput, PartList } from './fields';
+import { useNumber } from '../useNumber';
 
 /** keys of WLED's sliders and options in the order of the effect description */
 const SLIDERS = ['sx', 'ix', 'c1', 'c2', 'c3'];
@@ -26,14 +39,115 @@ function Slider({
     <label className="d-block mb-1">
       <span className="sim-label d-flex justify-content-between">
         <span>{label}</span>
-        <output>{value}</output>
+        {/* no <output>: the label would name it instead of the slider */}
+        <span>{value}</span>
       </span>
-      <input type="range" className="form-range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input
+        type="range"
+        className="form-range"
+        aria-label={label}
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </label>
   );
 }
 
-function Controls({ item, simulation }: { item: Item; simulation: Simulation }) {
+/** Division of a strip into segments with effects of their own (SIM-35) */
+function Segments({ strip, segment, simulation }: { strip: Strip; segment: number; simulation: Simulation }) {
+  const { t } = useTranslation();
+  const format = useNumber();
+  const { update, select } = useApp();
+  const ranges = segmentsOf(strip);
+  const own = ranges[segment]!;
+  const choose = (k: number) => select({ ids: [strip.id], section: null, segment: k });
+  const change = (fn: (s: Strip) => Strip, key?: string) => update(strip.id, (i) => fn(i as Strip), key);
+  const several = ranges.length > 1;
+  const [min, max] = segment ? startLimits(strip, segment) : [0, 0];
+  return (
+    <section className="mb-3" aria-labelledby="segments-title">
+      <h2 className="h6" id="segments-title">
+        {t('segment.title')}
+      </h2>
+      {several ? (
+        <ol className="list-group mb-2" data-testid="segments">
+          {ranges.map(({ look, start, length }, k) => (
+            <li key={k} className="list-group-item p-0">
+              <button
+                type="button"
+                className={`sim-part ${k === segment ? 'active' : ''}`}
+                aria-pressed={k === segment}
+                onClick={() => choose(k)}
+              >
+                <span className="flex-grow-1 text-start">
+                  {k + 1} · {simulation.effects.find((e) => e.id === look.effect)?.name}
+                </span>
+                <small>
+                  {length > 0 ? t('segment.range', { from: format(start + 1), to: format(start + length) }) : t('segment.empty')}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="small mb-2">{t('segment.one')}</p>
+      )}
+      {segment > 0 && max >= min && (
+        <Field label={t('segment.start')}>
+          <NumberInput
+            key={segment}
+            integer
+            value={own.start + 1}
+            min={min + 1}
+            max={max + 1}
+            onChange={(v) => change((s) => withSegmentStart(s, segment, v - 1), `border${segment}-${strip.id}`)}
+          />
+        </Field>
+      )}
+      <div className="d-flex flex-wrap gap-1">
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm"
+          disabled={own.length < 2}
+          onClick={() => {
+            change((s) => divided(s, segment));
+            choose(segment + 1);
+          }}
+        >
+          {t('segment.divide')}
+        </button>
+        {dividedAtSections(strip) !== strip && (
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            onClick={() => {
+              change(dividedAtSections);
+              choose(0);
+            }}
+          >
+            {t('segment.atSections')}
+          </button>
+        )}
+        {several && (
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm"
+            onClick={() => {
+              change((s) => withoutSegment(s, segment));
+              choose(Math.max(0, segment - 1));
+            }}
+          >
+            {t('segment.remove')}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Controls({ item, segment, simulation }: { item: Item; segment: number; simulation: Simulation }) {
   const { t } = useTranslation();
   const { update } = useApp();
   const [search, setSearch] = useState('');
@@ -46,9 +160,11 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
   const matrix = !isStrip(item);
   const fits = simulation.effects.filter((e) => !e.audio && (matrix || e.strip));
   const shown = fits.filter((e) => e.name.toLowerCase().includes(search.trim().toLowerCase()));
-  const effect = simulation.effects.find((e) => e.id === item.effect);
-  const set = (next: Settings, key: string) =>
-    update(item.id, (i) => ({ ...i, settings: { ...i.settings, ...next } }), `${key}-${item.id}`);
+  const look = looks(item)[segment]!;
+  const effect = simulation.effects.find((e) => e.id === look.effect);
+  const change = (fn: (l: Look) => Look, key?: string) =>
+    update(item.id, (i) => withLook(i, segment, fn), key && `${key}-${item.id}-${segment}`);
+  const set = (next: Settings, key: string) => change((l) => ({ ...l, settings: { ...l.settings, ...next } }), key);
   const label = (text: string, key: string) => (text === '!' ? t(`effect.${key}`) : text);
   return (
     <>
@@ -65,15 +181,15 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
           <li key={e.id}>
             <button
               type="button"
-              aria-pressed={e.id === item.effect}
-              data-chosen={e.id === item.effect || undefined}
+              aria-pressed={e.id === look.effect}
+              data-chosen={e.id === look.effect || undefined}
               onClick={() =>
-                e.id !== item.effect &&
-                update(item.id, (i) => ({ ...i, effect: e.id, settings: simulation.effectDefaults(e.id, i.settings) }))
+                e.id !== look.effect && change((l) => ({ ...l, effect: e.id, settings: simulation.effectDefaults(e.id, l.settings) }))
               }
             >
               {e.name}
               {e.matrix && !e.strip && <small> {t('effect.only2d')}</small>}
+              {canFlash(e.id) && <small> {t('effect.canFlash')}</small>}
             </button>
           </li>
         ))}
@@ -89,7 +205,7 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
               <Slider
                 key={key}
                 label={label(text, key)}
-                value={Number(item.settings[key] ?? 0)}
+                value={Number(look.settings[key] ?? 0)}
                 max={max}
                 onChange={(v) => set({ [key]: v }, key)}
               />
@@ -102,7 +218,7 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
                 <input
                   className="form-check-input"
                   type="checkbox"
-                  checked={Boolean(item.settings[key])}
+                  checked={Boolean(look.settings[key])}
                   onChange={(e) => set({ [key]: e.target.checked }, key)}
                 />
                 <span className="form-check-label">{label(text, key)}</span>
@@ -113,7 +229,7 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
             <Field label={t('effect.palette')}>
               <select
                 className="form-select form-select-sm"
-                value={Number(item.settings.pal ?? 0)}
+                value={Number(look.settings.pal ?? 0)}
                 onChange={(e) => set({ pal: Number(e.target.value) }, 'pal')}
               >
                 {simulation.palettes.map((p, k) => (
@@ -125,7 +241,7 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
             </Field>
           )}
           <div className="d-flex gap-3 mb-2">
-            {item.colors.map((c, k) => {
+            {look.colors.map((c, k) => {
               const text = effect.colors[k];
               if (!text) return null;
               return (
@@ -135,10 +251,9 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
                     className="form-control form-control-color d-block"
                     value={c}
                     onChange={(e) =>
-                      update(
-                        item.id,
-                        (i) => ({ ...i, colors: i.colors.map((old, n) => (n === k ? e.target.value : old)) as Item['colors'] }),
-                        `color${k}-${item.id}`,
+                      change(
+                        (l) => ({ ...l, colors: l.colors.map((old, n) => (n === k ? e.target.value : old)) as Look['colors'] }),
+                        `color${k}`,
                       )
                     }
                   />
@@ -151,8 +266,8 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
               <input
                 className="form-check-input"
                 type="checkbox"
-                checked={item.reverse}
-                onChange={(e) => update(item.id, (i) => ({ ...i, reverse: e.target.checked }))}
+                checked={look.reverse}
+                onChange={(e) => change((l) => ({ ...l, reverse: e.target.checked }))}
               />
               <span className="form-check-label">{t('effect.reverse')}</span>
             </label>
@@ -165,15 +280,21 @@ function Controls({ item, simulation }: { item: Item; simulation: Simulation }) 
 
 export function EffectPanel({ simulation }: { simulation: Simulation | null }) {
   const { t } = useTranslation();
-  const { items, brightness, change } = useApp();
+  const { items, brightness, selection, change } = useApp();
   const item = useSelected();
+  const segment = item ? segmentIn(selection, item) : 0;
   if (!items.length) return <p className="mb-0">{t('panel.empty')}</p>;
   return (
     <>
       <h2 className="h6">{t('panel.parts')}</h2>
       <PartList />
       {!item && <p>{t('panel.choose')}</p>}
-      {item && simulation && <Controls key={item.id} item={item} simulation={simulation} />}
+      {item && simulation && (
+        <>
+          {isStrip(item) && <Segments strip={item} segment={segment} simulation={simulation} />}
+          <Controls key={`${item.id}-${segment}`} item={item} segment={segment} simulation={simulation} />
+        </>
+      )}
       <Slider
         label={t('effect.brightness')}
         value={brightness}

@@ -19,6 +19,10 @@ const GAMMA = 1 / 2.2;
 /** WLED sends gamma corrected values; the screen needs them without */
 const SCREEN = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * Math.pow(i / 255, GAMMA)));
 
+/** Steady pixel in a colour like #ff8000, as WLED would send it */
+export const wireColor = (hex: string): number =>
+  [1, 3, 5].reduce((v, k) => v * 256 + Math.round(255 * Math.pow(parseInt(hex.slice(k, k + 2), 16) / 255, 1 / GAMMA)), 0);
+
 type Rgb = [number, number, number];
 /** LEDs that are off */
 const OFF_STRIP: Rgb = [23, 26, 32];

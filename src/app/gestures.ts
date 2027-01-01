@@ -12,6 +12,8 @@ import {
 } from '../core/edit';
 import { along, dist, lastPoint, moveHandle, nearestCorner, outline, pathLength, startAt } from '../core/geometry';
 import { isStrip, newMatrix, newSection, newStrip, startingAt, type Item, type Pt, type Section, type Strip } from '../core/model';
+import { pixelNear } from '../core/leds';
+import { segmentAt, segmentsOf, withSegmentStart } from '../core/segments';
 import { MIN_LENGTH_DRAWN, perMetre } from '../core/scale';
 import { freeName, nextId, useApp } from './store';
 
@@ -22,6 +24,8 @@ export interface Hit {
   handle: number | null;
   /** the yellow start point */
   start: boolean;
+  /** border at which this segment begins */
+  segment: number | null;
 }
 export interface Names {
   strip: (n: number) => string;
@@ -220,6 +224,23 @@ function moving(hit: Hit, from: Pt, unit: number): Gesture {
   };
 }
 
+/** Moves the border between two segments along the strip (SIM-35) */
+function dividing(id: number, segment: number): Gesture {
+  const { items, change } = useApp.getState();
+  const key = `drag${++drags}`;
+  const strip = items.find((i): i is Strip => i.id === id && isStrip(i))!;
+  let pixel = segmentsOf(strip)[segment]!.start;
+  return {
+    move: (p) => {
+      const next = pixelNear(strip, p);
+      if (next === pixel) return;
+      pixel = next;
+      change({ items: same<Strip>(items, id, (s) => withSegmentStart(s, segment, next)) }, key);
+    },
+    end: () => {},
+  };
+}
+
 /** Distance at which the ends of strips catch a new line */
 export const reach = (unit: number): number => 26 * unit;
 
@@ -236,8 +257,10 @@ export function startGesture(
   if (tool !== 'select') return drawing(p, unit, names);
   if (!hit) return framing(p, add, setFrame);
   if (step !== 'draw') {
-    select({ ids: [hit.id], section: null });
-    return null;
+    const item = useApp.getState().items.find((i) => i.id === hit.id)!;
+    const segment = hit.segment ?? (isStrip(item) ? segmentAt(item, pixelNear(item, p)) : 0);
+    select({ ids: [hit.id], section: null, segment });
+    return hit.segment === null ? null : dividing(hit.id, hit.segment);
   }
   if (hit.start || hit.handle !== null) return handling(hit, p, unit);
   if (add) {

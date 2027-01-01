@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, matrixStart, panelBoxes, path } from '../core/geometry';
-import { stripEnds } from '../core/edit';
+import { segmentIn, stripEnds } from '../core/edit';
+import { segmentLines } from '../core/leds';
 import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
 import { useApp } from './store';
 import { useNumber } from './useNumber';
@@ -19,6 +20,7 @@ const Dot = ({
   'data-section'?: number;
   'data-start'?: true;
   'data-handle'?: number;
+  'data-segment'?: number;
 }) => <circle cx={at[0]} cy={at[1]} r={r} {...rest} />;
 
 /** Lines, handles and markers above the light. Everything draggable carries data-id. */
@@ -35,6 +37,28 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
   const isSelected = (i: Item) => step !== 'export' && selection.ids.includes(i.id);
   const active = (k: number) => selection.section === null || selection.section === k;
 
+  /** a divided strip in the step "effects": the chosen segment, and the borders to drag (SIM-35) */
+  const divided = (s: Strip) => step === 'effects' && isSelected(s) && s.segments.length > 0;
+  const segments = (s: Strip) => {
+    const all = segmentLines(s);
+    return (
+      <>
+        {all[segmentIn(selection, s)]!.map((line, k) => (
+          <polyline key={k} points={list(line)} className="sim-selected sim-section" />
+        ))}
+        {all.map((lines, k) => {
+          const at = lines[0]?.[0];
+          if (!k || !at) return null;
+          return (
+            <g key={k} data-testid="segment-border">
+              <Dot at={at} r={9 * unit} className="sim-handle" />
+              <Dot at={at} r={grip} className="sim-grip" data-id={s.id} data-segment={k} />
+            </g>
+          );
+        })}
+      </>
+    );
+  };
   const stripLines = (s: Strip) =>
     s.sections.map((q, k) => {
       const line = path(q);
@@ -44,7 +68,7 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
         <g key={k}>
           <polyline points={list(line)} className="sim-hit" style={{ strokeWidth: band }} {...at} />
           {isSelected(s) && before && dist(before, line[0]!) > 6 && <polyline points={list([before, line[0]!])} className="sim-cable" />}
-          {isSelected(s) && active(k) && (
+          {isSelected(s) && !divided(s) && active(k) && (
             <polyline points={list(line)} className={selection.section === k ? 'sim-selected sim-section' : 'sim-selected'} />
           )}
         </g>
@@ -150,6 +174,7 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
         return (
           <g key={i.id}>
             {marks(i)}
+            {isStrip(i) && divided(i) && segments(i)}
             <text x={at[0] + 12 * unit} y={at[1] - 12 * unit} className="sim-number" style={{ fontSize: 15 * unit }}>
               {n + 1}
             </text>

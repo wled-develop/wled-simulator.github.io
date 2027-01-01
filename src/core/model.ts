@@ -29,16 +29,26 @@ export type Settings = Record<string, number | boolean>;
 /** What WLED loads as defaults of an effect */
 export const SETTING_KEYS = ['sx', 'ix', 'pal', 'c1', 'c2', 'c3', 'o1', 'o2', 'o3', 'm12', 'si', 'mi', 'rY', 'mY', 'tp'];
 
-interface Common {
-  id: number;
-  name: string;
-  /** id in data/led-types.json */
-  type: string;
+/** What one WLED segment shows */
+export interface Look {
   effect: number;
   settings: Settings;
   /** WLED's "reverse effect" */
   reverse: boolean;
   colors: [string, string, string];
+}
+/** A further segment of a strip with an effect of its own (SIM-35) */
+export interface Segment extends Look {
+  /** where it begins: number of the section plus share of that section, so it stays in place when a length changes */
+  from: number;
+}
+
+/** The look is that of the first segment */
+interface Common extends Look {
+  id: number;
+  name: string;
+  /** id in data/led-types.json */
+  type: string;
   gpio: number | null;
   /** second pin of types with a clock line */
   clockGpio: number | null;
@@ -51,6 +61,8 @@ export interface Strip extends Common {
   kind: 'strip';
   sections: Section[];
   perM: number;
+  /** segments after the first one, in the order of the data */
+  segments: Segment[];
 }
 /** Way of the data through a grid. Corners are numbered clockwise from the top left. */
 export interface Wiring {
@@ -85,7 +97,7 @@ export interface Project {
 }
 
 /** What the drawing of a strip needs, see the Calculator */
-interface Look {
+interface StripDrawing {
   pcb: 'white' | 'black';
   widthMm: number;
   pins: string[];
@@ -104,7 +116,7 @@ export interface LedType {
   group: number;
   perM: number[];
   wledType: number;
-  look?: Look;
+  look?: StripDrawing;
 }
 export const LED_TYPES = types as LedType[];
 export const ledType = (id: string): LedType => LED_TYPES.find((t) => t.id === id) ?? LED_TYPES[0]!;
@@ -129,6 +141,17 @@ export const ledCount = (i: Item): number => (isStrip(i) ? Math.ceil(round(total
 /** Pixels as counted by WLED, rounded up like in the Calculator */
 export const pixelCount = (i: Item): number =>
   isStrip(i) ? Math.max(1, Math.ceil(round((totalLength(i) * i.perM) / i.group, 6))) : matrixPixels(i);
+
+/** Number of LEDs up to the end of each section */
+export function sectionEnds(s: Strip): number[] {
+  const leds = pixelCount(s) * s.group;
+  const total = totalLength(s) || 1;
+  let length = 0;
+  return s.sections.map((q, k) => {
+    length += q.length;
+    return k === s.sections.length - 1 ? leds : Math.min(leds, Math.round((leds * length) / total));
+  });
+}
 
 /** WLED has one 2D field in front, strips follow behind it */
 export const inWledOrder = (items: Item[]): Item[] => [...items.filter(isMatrix), ...items.filter(isStrip)];
@@ -168,6 +191,7 @@ export const newStrip = (id: number, name: string, sections: Section[]): Strip =
   kind: 'strip',
   sections,
   perM: 60,
+  segments: [],
 });
 export const newMatrix = (id: number, name: string, points: [Pt, Pt]): Matrix => ({
   ...common(id, name),

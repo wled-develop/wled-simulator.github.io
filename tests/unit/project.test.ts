@@ -63,6 +63,22 @@ describe('project file (SIM-60)', () => {
     expect(old).toEqual({ project: saved });
   });
 
+  it('keeps segments and reads files of format 2 without them (SIM-35)', () => {
+    const segments = [0.5, 1].map((from) => ({ from, effect: 3, settings: { sx: 7 }, reverse: true, colors: ['#000000', '#000001', '#000002'] as [string, string, string] })); // prettier-ignore
+    const line = newSection('line', [[0, 0], [5, 5]]); // prettier-ignore
+    const all = [{ ...newStrip(1, 's', [line, line]), segments }];
+    expect(readProject(writeProject({ ...saved, items: all }, '16.1.0'))).toEqual({ project: { ...saved, items: all } });
+    const old = changed((f) => {
+      f.format = 2;
+      for (const i of f.items) delete i.segments;
+    });
+    expect(old).toEqual({ project: saved });
+    const look = { effect: 0, settings: {}, reverse: false, colors: ['#000000', '#000000', '#000000'] };
+    const at = (...from: number[]) => changed((f) => (f.items[1]!.segments = from.map((v) => ({ ...look, from: v }))));
+    expect(at(0.5)).toHaveProperty('project');
+    for (const wrong of [at(0), at(1), at(0.5, 0.5), at(0.6, 0.5)]) expect(wrong).toEqual({ error: 'invalid' });
+  });
+
   it('takes over known fields only (SIM-54)', () => {
     const read = changed((f) => {
       f.wifi = { psk: 'secret' };

@@ -11,7 +11,7 @@
     "error": "The WLED effects could not be loaded. Please reload the page.",
     "ready_one": "{{n}} pixel · WLED {{version}}",
     "ready_other": "{{n}} pixels · WLED {{version}}",
-    "tooManyParts": "The simulator can show at most {{max}} parts (strips and matrices). Please delete or join strips.",
+    "tooManySegments": "The simulator can show at most {{max}} segments (every matrix counts as one, every strip as at least one). Please remove segments, or delete or connect strips.",
     "limit": {
       "pixels": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller. Empty places between matrices of different sizes count too.",
       "panels": "WLED can control at most {{max}} panels, all matrices counted together. Please reduce the number of panels.",
@@ -87,6 +87,12 @@
     "pause": "Pause",
     "run": "Play"
   },
+  "flash": {
+    "title": "Warning, rapid flashing:",
+    "text": "This can trigger seizures in people with photosensitive epilepsy, here and on the real LEDs. A lower speed often helps.",
+    "paused": "That is why the simulation is paused. “Play” starts it anyway.",
+    "checking": "Checking effects for rapid flashing …"
+  },
   "bar": {
     "title": "Edit",
     "nothing": "Nothing selected",
@@ -102,7 +108,7 @@
   "hint": {
     "scale": "Drag a line on the area along a distance whose length you know. Its ends can be moved.",
     "draw": "One click selects the whole strip, another one only the section. Several parts: drag a frame on the empty area or use Shift + click. Rectangle, circle and matrix: drag the yellow start point, or click a corner of a rectangle or matrix. Typed sizes always count, even if the drawing is not to scale.",
-    "effects": "Choose a strip or a matrix in the picture or in the list, then the effect.",
+    "effects": "Choose a strip or a matrix in the picture or in the list, then the effect. You can divide a strip into segments with effects of their own; the border between them can be dragged in the picture.",
     "export": "The yellow line shows the way of the data line through the matrix: dot = first LED, square = last LED, for each output if there are several.",
     "shape": "Drag on the drawing area.",
     "snap": "Drag on the drawing area. If you start at a marked end of a strip, it becomes another section of that strip.",
@@ -217,11 +223,22 @@
     "vertical": "vertically (column by column)",
     "next": "Next row or column of panels"
   },
+  "segment": {
+    "title": "Segments",
+    "one": "The effect runs along the whole strip. Once divided, every segment can show an effect of its own.",
+    "range": "pixels {{from}}–{{to}}",
+    "empty": "no pixel",
+    "start": "Begins at pixel",
+    "divide": "Divide segment",
+    "atSections": "Divide at the sections",
+    "remove": "Remove segment"
+  },
   "effect": {
     "search": "Search effect",
     "list": "Effects",
     "none": "No effect found.",
     "only2d": "2D only",
+    "canFlash": "can flash",
     "audioLater": "Effects that react to music will follow later.",
     "sx": "Speed",
     "ix": "Intensity",
@@ -264,6 +281,7 @@
     "gap": "Your matrices have different sizes. WLED arranges them in one field of {{width}} × {{height}} pixels and also counts the {{gap}} empty places. That is why the first strip only begins at {{start}}: switch on “Custom bus start indices” in WLED and enter the values for “Start”.",
     "output": "Output {{n}}: {{text}}",
     "outputs": "Outputs for this matrix",
-    "startLimit": "WLED only accepts start values up to {{max}} on this page and cannot save the values below. Use matrices of the same size, so that there are no empty places, or make the matrices smaller."
+    "startLimit": "WLED only accepts start values up to {{max}} on this page and cannot save the values below. Use matrices of the same size, so that there are no empty places, or make the matrices smaller.",
+    "segments": "This preset needs {{count}} segments. An ESP8266 can only handle {{small}}, an ESP32 without extra memory (PSRAM) only {{medium}}. Further segments will be missing there."
   }
 }

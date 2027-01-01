@@ -1,5 +1,6 @@
 import type { EngineConfig, Panel } from '../engine/engine';
 import { panelCells } from './geometry';
+import { segmentName, segmentsOf } from './segments';
 import {
   inWledOrder,
   isMatrix,
@@ -9,6 +10,7 @@ import {
   panelCount,
   pixelCount,
   type Item,
+  type Look,
   type Matrix,
   type Pins,
   type Project,
@@ -115,20 +117,32 @@ export function engineConfig(items: Item[]): Pick<EngineConfig, 'leds' | 'panels
   return matrix.length ? { leds, panels: matrix } : { leds };
 }
 
-/** The look as a WLED JSON state: one segment per strip or matrix (SIM-35) */
-export function wledState({ items, brightness }: Project): object {
+/** Effect, settings and colours of a segment with WLED's names */
+export const lookState = (l: Look): object => ({
+  fx: l.effect,
+  ...l.settings,
+  rev: l.reverse,
+  col: l.colors.map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))),
+});
+
+/** The look as a WLED JSON state: one segment per matrix, at least one per strip (SIM-35) */
+export function wledState({ items, brightness }: Project): { seg: Record<string, unknown>[] } & Record<string, unknown> {
   const { parts, width } = layout(items);
-  const seg = parts.map(({ item, start, length, x, y }, id) => {
-    let range: object = { start, stop: start + length };
-    if (isMatrix(item)) {
-      const [w, h] = matrixSize(item);
-      range = { start: x, stop: x + w, startY: y, stopY: y + h };
-    } else if (width) range = { ...range, startY: 0, stopY: 1 };
-    const col = item.colors.map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)));
-    return { id, ...range, n: item.name, on: true, fx: item.effect, ...item.settings, rev: item.reverse, sel: id === 0, col };
-  });
-  return { on: true, bri: brightness, transition: 0, seg };
+  const seg = parts.flatMap(({ item, start: first, x, y }) =>
+    segmentsOf(item).flatMap(({ look, start, length }, k) => {
+      if (length < 1) return [];
+      let range: object = { start: first + start, stop: first + start + length };
+      if (isMatrix(item)) {
+        const [w, h] = matrixSize(item);
+        range = { start: x, stop: x + w, startY: y, stopY: y + h };
+      } else if (width) range = { ...range, startY: 0, stopY: 1 };
+      return [{ ...range, n: segmentName(item, k), on: true, ...lookState(look) }];
+    }),
+  );
+  return { on: true, bri: brightness, transition: 0, seg: seg.map((s, id) => ({ id, ...s, sel: id === 0 })) };
 }
+/** Segments WLED needs for the drawing */
+export const segmentCount = (items: Item[]): number => items.flatMap(segmentsOf).filter((s) => s.length > 0).length;
 
 /** Pieces of a matrix that can have an output of their own: whole panels, or whole rows if there are more outputs than panels */
 const pieces = (m: Matrix, count: number) => {
