@@ -19,7 +19,7 @@ import {
   type Strip,
 } from './model';
 
-/** Raise it when an older page could no longer read the file correctly */
+/** Raise it when an older page could no longer read the file correctly. Sharing needs the server to know the new format first. */
 export const FORMAT = 3; // 2: several matrices, panels and outputs; 3: segments
 const APP = 'wled-simulator';
 

@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { imprint, pick, privacyHtml, type SiteConfig } from '../../src/shared';
+import de from '../../src/app/locales/de.json';
+import en from '../../src/app/locales/en.json';
+import { site as simulator } from '../../src/app/site';
 import privacy from '../../src/shared/legal/privacy.json';
 import { withNewTab } from '../../src/shared/legal/privacy';
 
@@ -125,5 +128,19 @@ describe('shared privacy policy (docs/rechtstexte-pruefung.md 5.3)', () => {
     expect(de).not.toContain('wled-installer');
     expect(de).toContain('BayLDA');
     expect(privacyHtml(site(), 'ru')).toBe(privacyHtml(site(), 'en'));
+  });
+});
+
+describe('texts about the project and sharing (docs/simulator-datenschutz-entwurf.md)', () => {
+  it('keep the wording approved by the owner on 2027-01-01 (hard rule 3)', () => {
+    const addendum = simulator.legal.privacyAddendum!;
+    expect({ de: h(addendum.de), en: h(addendum.en!) }).toEqual({ de: '4fb267a1db64ab9f', en: '1c06bddbeaba1f3d' });
+    const dialog = ({ share: s }: typeof de) => h([s.public, s.forever, s.photo, s.noPhoto, s.photoWarning].join('|'));
+    expect({ de: dialog(de), en: dialog(en) }).toEqual({ de: '671068f7d7d38e44', en: '94d712797cdd8f08' });
+  });
+
+  it('appear in the privacy policy of the page', () => {
+    expect(privacyHtml(simulator, 'de')).toContain('<strong>Teilen per Link:</strong>');
+    expect(privacyHtml(simulator, 'en')).toContain('<strong>Sharing by link:</strong>');
   });
 });

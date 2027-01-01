@@ -1,6 +1,7 @@
 import { isPhoto, readProject, writeProject, type SavedProject } from '../core/project';
 import { DEFAULT_VERSION } from '../engine/versions';
-import { useApp } from './store';
+import { forgetLink } from './share';
+import { useApp, type Snapshot } from './store';
 
 const PROJECT = 'wled-simulator-project';
 /** apart from the project, so that not every small change writes the whole photo again */
@@ -36,6 +37,24 @@ export function loadSaved(): SavedProject | 'unreadable' | null {
   }
 }
 
+/** writes a change that is still waiting */
+let flush = () => {};
+let opening = false;
+/** steps for "undo" right after a shared project was opened, until the visitor changes it */
+let untouched: Snapshot[] | null = null;
+
+/** Shows a shared project. The visitor's own one stays saved until they change something (SIM-61). */
+export function showShared(open: () => void): void {
+  flush();
+  opening = true;
+  try {
+    open();
+  } finally {
+    opening = false;
+  }
+  untouched = useApp.getState().past;
+}
+
 /** Saves after every change (SIM-60). The untouched example is not saved. Returns a function that ends it. */
 export function startAutosave(): () => void {
   const begin = useApp.getState();
@@ -45,6 +64,8 @@ export function startAutosave(): () => void {
   const save = () => {
     clearTimeout(timer);
     timer = undefined;
+    untouched = null;
+    forgetLink();
     const s = useApp.getState();
     // apart from each other: a photo that is too big must not keep the drawing from being saved
     const write = (scale: typeof s.scale) => store(PROJECT, writeProject({ ...s, scale, photo: null }, DEFAULT_VERSION));
@@ -59,6 +80,12 @@ export function startAutosave(): () => void {
     if (s.unsaved !== unsaved) useApp.setState({ unsaved });
   };
   const stop = useApp.subscribe((s, before) => {
+    if (opening) return;
+    if (untouched && s.past.length === untouched.length && s.past.at(-1) === untouched.at(-1)) {
+      clearTimeout(timer); // a drag that was taken back
+      timer = undefined;
+      return;
+    }
     const view = s.photoLevel !== before.photoLevel || s.glow !== before.glow;
     // "past" and "future" change with every step of the visitor, but not when WLED fills in effect defaults
     const edited = s.past !== before.past || s.future !== before.future || (s.items !== before.items && s.past.length > 0);
@@ -73,10 +100,13 @@ export function startAutosave(): () => void {
   const other = (e: StorageEvent) => {
     if (e.key === PHOTO) photo = e.newValue;
   };
+  flush = leave;
   addEventListener('pagehide', leave);
   addEventListener('storage', other);
   return () => {
     clearTimeout(timer);
+    flush = () => {};
+    untouched = null;
     removeEventListener('pagehide', leave);
     removeEventListener('storage', other);
     stop();
