@@ -1,4 +1,4 @@
-import { dist, matrixLeds, outline, pathLength, sectionLeds } from './geometry';
+import { dist, matrixLeds, sectionLeds } from './geometry';
 import { isStrip, ledType, matrixSize, pixelCount, sectionEnds, type Item, type Pt, type Strip } from './model';
 import { segmentsOf } from './segments';
 import { layout } from './wled';
@@ -17,8 +17,8 @@ export interface PixelSpot {
   lines: Pt[][] | null;
   radius: number;
   matrix: boolean;
-  /** only LEDs in housings: what they look like, and for each point the direction (length 1) away from the cable */
-  housing?: { form: Housing; up: Pt[] };
+  /** LEDs in housings: milky domes of their own, or the LEDs of a sealed block */
+  housing?: Housing;
 }
 
 /** All LEDs of a strip in the order of the data */
@@ -50,38 +50,58 @@ export function segmentLines(s: Strip): Pt[][][] {
   });
 }
 
-/** One point per housing. The LEDs of a sealed block sit together in it instead of being spread along the cable. */
-function housingSpots(s: Strip, form: Housing): PixelSpot[] {
+/** One housing with its LEDs */
+export interface Body {
+  /** centre of the dome or of the block */
+  at: Pt;
+  /** direction (length 1) away from the cable */
+  up: Pt;
+  leds: Pt[];
+}
+/** The three LEDs of a sealed block, in units of its radius */
+const TRIANGLE = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6].map((a): Pt => [Math.cos(a) * 0.42, Math.sin(a) * 0.42]);
+
+/** All housings of a strip, equal in size and as large as the distances allow, so that neighbours do not cover each other */
+export function housings(s: Strip, form: Housing): { radius: number; bodies: Body[] } {
   const all = stripLeds(s);
-  const perHousing = ledType(s.type).group;
-  const ends = sectionEnds(s);
-  // as large as the distance allows, so that neighbours do not cover each other
-  const sizes = s.sections.map((q, k) => {
-    const housings = (ends[k]! - (ends[k - 1] ?? 0)) / perHousing;
-    return Math.max(2.6, Math.min(HOUSINGS[form], (pathLength(outline(q)) / Math.max(1, housings)) * 0.4));
+  const size = form === 'pixel' ? TRIANGLE.length : 1;
+  const middle = Array.from({ length: Math.ceil(all.length / size) }, (_, k) => Math.min(k * size + (size >> 1), all.length - 1));
+  let gap = Infinity;
+  middle.forEach((m, k) => {
+    const [a, b] = [all[middle[k - 1] ?? -1], all[m]!];
+    if (a?.section === b.section) gap = Math.min(gap, dist(a.p, b.p));
   });
-  let count = 0;
-  return Array.from({ length: pixelCount(s) }, (_, k) => {
-    const from = k * s.group;
-    const points: Pt[] = [];
-    const up: Pt[] = [];
-    let radius: number = HOUSINGS[form];
-    for (let i = from; i < from + s.group; i += perHousing) {
-      const at = Math.min(i + (perHousing >> 1), from + s.group - 1);
-      const { p, section } = all[at]!;
-      const near = [all[at - 1], all[at + 1]].map((l) => (l?.section === section ? l.p : p));
-      const length = dist(near[0]!, near[1]!) || 1;
-      // the housings of a string point to both sides in turn
-      const side = form === 'string' && count++ % 2 ? -1 : 1;
-      const n: Pt = [(side * (near[1]![1] - near[0]![1])) / length, (side * (near[0]![0] - near[1]![0])) / length];
-      if (!n[0] && !n[1]) n[1] = -side;
-      radius = Math.min(radius, sizes[section]!);
-      const away = form === 'string' ? 2 * sizes[section]! : 0;
-      points.push([p[0] + n[0] * away, p[1] + n[1] * away]);
-      up.push(n);
-    }
-    return { points, lines: null, radius, matrix: false, housing: { form, up } };
+  const radius = Math.max(2.6, Math.min(HOUSINGS[form], gap * 0.4));
+  const bodies = middle.map((m, k): Body => {
+    const { p, section } = all[m]!;
+    const [a, b] = [all[m - 1], all[m + 1]].map((l) => (l?.section === section ? l.p : p)) as [Pt, Pt];
+    const length = dist(a, b);
+    // the housings of a string point to both sides in turn
+    const side = form === 'string' && k % 2 ? -1 : 1;
+    const up: Pt = length ? [(side * (b[1] - a[1])) / length, (side * (a[0] - b[0])) / length] : [0, -side];
+    if (form === 'pixel') return { at: p, up, leds: TRIANGLE.map(([x, y]) => [p[0] + x * radius, p[1] + y * radius]) };
+    const away = form === 'string' ? 2 * radius : 0;
+    const at: Pt = [p[0] + up[0] * away, p[1] + up[1] * away];
+    return { at, up, leds: [at] };
   });
+  return { radius, bodies };
+}
+
+/** How far the LEDs reach to each side of the line, to be able to click on them */
+export function housingReach(s: Strip): number {
+  return housingOf(s) === 'string' ? 3 * housings(s, 'string').radius : 0;
+}
+
+function housingSpots(s: Strip, form: Housing): PixelSpot[] {
+  const { radius, bodies } = housings(s, form);
+  const leds = bodies.flatMap((b) => b.leds);
+  return Array.from({ length: pixelCount(s) }, (_, k) => ({
+    points: leds.slice(k * s.group, (k + 1) * s.group),
+    lines: null,
+    radius: form === 'pixel' ? radius * 0.34 : radius,
+    matrix: false,
+    housing: form,
+  }));
 }
 
 function stripSpots(s: Strip): PixelSpot[] {

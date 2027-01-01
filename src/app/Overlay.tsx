@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { along, corners, dist, firstPoint, handles, isClosed, matrixLeds, matrixStart, panelBoxes, path } from '../core/geometry';
 import { segmentIn, stripEnds } from '../core/edit';
-import { segmentLines } from '../core/leds';
+import { housingReach, segmentLines } from '../core/leds';
 import { isStrip, type Item, type Matrix, type Pt, type Strip } from '../core/model';
 import { useApp } from './store';
 import { useNumber } from './useNumber';
@@ -59,14 +59,15 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
       </>
     );
   };
-  const stripLines = (s: Strip) =>
-    s.sections.map((q, k) => {
+  const stripLines = (s: Strip) => {
+    const width = Math.max(band, 2 * housingReach(s));
+    return s.sections.map((q, k) => {
       const line = path(q);
       const before = k ? path(s.sections[k - 1]!).at(-1)! : null;
       const at = { 'data-id': s.id, 'data-section': k };
       return (
         <g key={k}>
-          <polyline points={list(line)} className="sim-hit" style={{ strokeWidth: band }} {...at} />
+          <polyline points={list(line)} className="sim-hit" style={{ strokeWidth: width }} {...at} />
           {isSelected(s) && before && dist(before, line[0]!) > 6 && <polyline points={list([before, line[0]!])} className="sim-cable" />}
           {isSelected(s) && !divided(s) && active(k) && (
             <polyline points={list(line)} className={selection.section === k ? 'sim-selected sim-section' : 'sim-selected'} />
@@ -74,6 +75,7 @@ export function Overlay({ unit, scale, hover, frame }: { unit: number; scale: nu
         </g>
       );
     });
+  };
   const matrixLines = (m: Matrix) => (
     <>
       <polygon points={list(corners(m.points))} className="sim-hit sim-area" data-id={m.id} data-section={0} />

@@ -15,7 +15,7 @@ import {
   toggled,
 } from '../../src/core/edit';
 import { along, dist, firstPoint, lastPoint, matrixLeds, outline, path, sectionLeds, startAt } from '../../src/core/geometry';
-import { pixelSpots } from '../../src/core/leds';
+import { housingReach, housings, pixelSpots, type Housing } from '../../src/core/leds';
 import {
   defaultDensity,
   inWledOrder,
@@ -95,34 +95,66 @@ describe('LEDs in housings', () => {
     return { strip, spots: pixelSpots([strip]) };
   };
 
-  it('keeps the three LEDs of a sealed block together in one housing', () => {
+  const gaps = (s: Strip, form: Housing) => {
+    const { radius, bodies } = housings(s, form);
+    return { radius, gap: Math.min(...bodies.slice(1).map((b, k) => dist(b.at, bodies[k]!.at))) };
+  };
+
+  it('keeps the three LEDs of a sealed block together, whatever the LEDs per pixel', () => {
     const { strip, spots } = on('pixel-ws2818-12v');
     expect([strip.perM, ledCount(strip), spots.length]).toEqual([30, 60, 20]);
-    expect(spots.every((s) => s.points.length === 1 && s.housing?.form === 'pixel')).toBe(true);
-    expect(spots[0]!.points[0]).toEqual([10, 100]);
-    expect(on('pixel-ws2818-12v', { group: 6 }).spots[0]!.points).toHaveLength(2);
+    expect(housings(strip, 'pixel').bodies).toHaveLength(20);
+    expect(housings(strip, 'pixel').bodies[0]!.at).toEqual([10, 100]);
+    expect(spots.every((s) => s.points.length === 3 && s.points.every((p) => dist(p, spots[0]!.points[0]!) < 400))).toBe(true);
+    const single = on('pixel-ws2818-12v', { group: 1 });
+    expect([single.spots.length, housings(single.strip, 'pixel').bodies.length]).toEqual([60, 20]);
+    expect(on('pixel-ws2818-12v', { group: 6 }).spots[0]!.points).toHaveLength(6);
   });
 
-  it('lets the LEDs of a string point to both sides of the cable in turn', () => {
-    const { spots } = on('string-ws2811-12v');
-    const sides = spots.map((s) => Math.sign(s.points[0]![1] - 100));
-    expect(sides.slice(0, 4)).toEqual([-1, 1, -1, 1]);
-    expect(spots[1]!.housing!.up[0]![1]).toBeCloseTo(1);
+  it('lets the LEDs of a string point to both sides of the cable in turn, within reach of a click', () => {
+    const { strip, spots } = on('string-ws2811-12v');
+    expect(spots.slice(0, 4).map((s) => Math.sign(s.points[0]![1] - 100))).toEqual([-1, 1, -1, 1]);
+    const far = Math.max(...spots.map((s) => Math.abs(s.points[0]![1] - 100) + s.radius));
+    expect(housingReach(strip)).toBeCloseTo(far);
   });
 
-  it('draws single LEDs on the cable, smaller when they are close together', () => {
-    const { spots } = on('apa106-5v');
-    expect(spots).toHaveLength(20);
-    expect(spots[0]!.points[0]).toEqual([10, 100]);
-    expect(spots[0]!.radius).toBe(7);
-    expect(on('apa106-5v', { perM: 60 }).spots[0]!.radius).toBeLessThan(3);
+  it('never lets neighbours cover each other, also where a rectangle is drawn distorted', () => {
+    const flat = newSection('rect', [[0, 0], [600, 100]], 2); // prettier-ignore
+    for (const [type, form] of [
+      ['apa106-5v', 'single'],
+      ['pixel-ws2818-12v', 'pixel'],
+    ] as const)
+      // prettier-ignore
+      for (const more of [{}, { group: 1 }, { group: 4 }, { perM: 20, sections: [flat] }]) {
+        const { radius, gap } = gaps(on(type, more).strip, form);
+        expect(2 * radius, `${type} ${JSON.stringify(more).slice(0, 30)}`).toBeLessThanOrEqual(gap + 0.01);
+      }
   });
 
-  it('works with one LED only', () => {
-    for (const type of ['string-ws2811-5v', 'apa106-5v', 'pixel-ws2818-12v']) {
-      const [spot] = on(type, { perM: 1, sections: [line([0, 100], [400, 100], 0.5)] }).spots;
-      expect(spot!.points.flat().every(Number.isFinite), type).toBe(true);
-    }
+  it('has one place per WLED pixel, over several sections, closed shapes and with few LEDs (SIM-31)', () => {
+    const circle = newSection('circle', [[0, 0], [200, 0]], 1); // prettier-ignore
+    const layouts = [
+      chain().sections,
+      [rect()],
+      [circle],
+      [line([0, 0], [9, 0], 0.01), line([0, 9], [90, 9], 1)],
+      [line([5, 5], [5, 5], 0.1)],
+    ];
+    for (const t of LED_TYPES.filter((t) => ['string', 'single', 'pixel'].includes(t.form)))
+      for (const sections of layouts)
+        for (const group of [1, 2, 3, 5]) {
+          const { strip, spots } = on(t.id, { sections, group });
+          expect(spots).toHaveLength(pixelCount(strip));
+          expect(spots.flatMap((s) => s.points.flat()).every(Number.isFinite)).toBe(true);
+          expect(spots.slice(0, -1).every((s) => s.points.length === group)).toBe(true);
+        }
+  });
+
+  it('assumes 10 housings per metre only for types on a cable without a stated density', () => {
+    const open = LED_TYPES.filter((t) => t.perM.length === 0);
+    expect(open.map((t) => [t.id, defaultDensity(t)])).toEqual([['apa106-5v', 10], ['pixel-ws2818-12v', 30]]); // prettier-ignore
+    expect(LED_TYPES.filter((t) => t.perM.length).every((t) => t.perM.includes(defaultDensity(t)))).toBe(true);
+    expect(defaultDensity({ ...open[0]!, form: 'strip' })).toBe(60);
   });
 });
 
