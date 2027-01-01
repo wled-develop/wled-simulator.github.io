@@ -1,5 +1,5 @@
 {
-  "_comment": "Product hints in step 3 (SIM-75). A hint is shown only if all its conditions fit the drawing. Facts only from the shop pages (read on 2027-01-01). types: LED types the shop names, every strip must have one of them. oneVoltage: a controller has one power path. currentMax: ampere at full brightness, all channels. outputsMax: number of data and clock lines. The shop does not state the outputs of the V43 (2 follow from the supported APA102), nor types and current of the mini: there the values of the V43 are used. Set enabled to false to hide a hint.",
+  "_comment": "Product hints in step 3 (SIM-75). A hint is shown only if all its conditions fit the drawing. Facts only from the shop pages (read on 2027-01-01). types: LED types the shop names, every strip must have one of them. oneVoltage: a controller has one power path. currentMax: ampere at full brightness, all channels. outputsMax: number of data and clock lines. The V43 has 2 data and 2 clock outputs, all 4 can be used for data (owner, 2027-01-01). The shop does not state types and current of the mini: there the values of the V43 are used. Set enabled to false to hide a hint.",
   "label": {
     "de": "Passende Controller aus dem MyHome-Control Shop",
     "en": "Matching controllers from the MyHome-Control shop"
@@ -44,7 +44,7 @@
       "when": {
         "oneVoltage": true,
         "currentMax": 13,
-        "outputsMax": 2
+        "outputsMax": 4
       }
     },
     {

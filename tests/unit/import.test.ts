@@ -157,3 +157,15 @@ describe('import of a WLED configuration (SIM-52)', () => {
     expect(readProject(writeProject(view, '16.1.0'))).toEqual({ project: view });
   });
 });
+
+it('reads the LED settings of a real controller with WLED 16.1.0 (V43, 30 LEDs on GPIO 16)', () => {
+  // as in its cfg.json, without all other settings
+  const output = { start: 0, len: 30, pin: [16], order: 0, rev: false, skip: 0, type: 22, ref: false, rgbwm: 0, freq: 0 };
+  const ins = [{ ...output, maxpwr: 850, ledma: 55, drv: 0, text: '' }];
+  const led = { total: 30, maxpwr: 850, cct: false, cr: false, ic: false, cb: 0, fps: 42, rgbwm: 255, ins };
+  const read = importConfig(JSON.stringify({ rev: [1, 0], hw: { led } }), { strip: (n) => `S${n}`, matrix: (n) => `M${n}` })!;
+  expect(read.notes).toEqual([]);
+  expect(read.items).toHaveLength(1);
+  expect(read.items[0]).toMatchObject({ name: 'S1', type: 'ws2812b-5v', gpio: 16, clockGpio: null, colorOrder: 'GRB' });
+  expect(pixelCount(read.items[0]!)).toBe(30);
+});
