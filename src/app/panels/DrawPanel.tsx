@@ -7,6 +7,7 @@ import {
   isStrip,
   blockSize,
   ledCount,
+  MAX_PER_M,
   pixelsPerM,
   ledType,
   matrixSize,
@@ -152,10 +153,10 @@ function StripFields({ strip }: { strip: Strip }) {
             <NumberInput
               key={type.id}
               integer
-              value={block ? Number((strip.perM / block).toFixed(2)) : strip.perM}
+              value={strip.perM / (block ?? 1)}
               min={1}
-              max={Math.floor(2000 / (block ?? 1))}
-              options={type.perM}
+              max={Math.floor(MAX_PER_M / (block ?? 1))}
+              options={block ? [] : type.perM}
               onChange={(n) => set({ perM: n * (block ?? 1) }, 'perM')}
             />
           </Field>
@@ -261,6 +262,7 @@ function MatrixFields({ matrix }: { matrix: Matrix }) {
   const format = useNumber();
   const update = useApp((s) => s.update);
   const several = panelCount(matrix) > 1;
+  const leds = ledCount(matrix);
   const [width, height] = matrixSize(matrix);
   const size = (key: 'cols' | 'rows', count: 'across' | 'down') => (
     <div className="col">
@@ -303,6 +305,11 @@ function MatrixFields({ matrix }: { matrix: Matrix }) {
       {several && (
         <p className="alert alert-secondary py-2 small mb-2" data-testid="matrix-sum">
           {t('panels.sum', { panels: panelCount(matrix), width, height, pixels: format(pixelCount(matrix)) })}
+        </p>
+      )}
+      {leds > pixelCount(matrix) && (
+        <p className="small mb-2" data-testid="matrix-leds">
+          {t('matrix.leds', { pixels: format(pixelCount(matrix)), group: leds / pixelCount(matrix), leds: format(leds) })}
         </p>
       )}
       <h3 className="h6 mt-2">{t('matrix.wiring')}</h3>

@@ -71,6 +71,8 @@ describe('Calculator link (SIM-74)', () => {
   it('contains type, number of LEDs, density and language', () => {
     expect(url(strip('ws2815-12v', 60))).toBe('https://wled-calculator.github.io/?led=ws2815-12v&n=120&d=60&lang=en');
     expect(url(matrix)).toBe('https://wled-calculator.github.io/?led=ws2812b-5v&n=256&d=30&lang=en');
+    // all LEDs, not only the pixels
+    expect(url({ ...matrix, type: 'ws2811-24v' })).toContain('led=ws2811-24v&n=1536&');
   });
   it('takes the next smaller density if the Calculator does not know the own one', () => {
     expect(calculatorDensity(strip('ws2815-12v', 100))).toBe(96);
@@ -121,5 +123,8 @@ describe('product hints (SIM-75)', () => {
     expect(ids([strip('ws2812b-5v', 60, 5.2)])).toEqual(both); // 12.8 A
     expect(ids([strip('ws2812b-5v', 60, 5.4)])).toEqual([]); // 13.3 A
     expect(ids(items('panels'))).toEqual([]); // 42 A
+    const small = { ...matrix, type: 'ws2811-24v' };
+    expect(maxCurrent([small])).toBeCloseTo((6 * ((ledType('ws2811-24v').maxPower150 / 150) * 256)) / 24, 5);
+    expect(ids([small])).toEqual([]); // 1536 LEDs, 13.9 A
   });
 });

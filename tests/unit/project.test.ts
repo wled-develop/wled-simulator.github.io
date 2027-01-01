@@ -26,6 +26,13 @@ describe('project file (SIM-60)', () => {
   it('takes the living room if the background picture is missing or unknown', () => {
     for (const scene of [undefined, 'moon']) expect(changed((f) => (f.scene = scene))).toMatchObject({ project: { scene: 'living' } });
   });
+  it('reads a pixel chain with a part of a block per metre as whole blocks', () => {
+    const perM = (v: number) => {
+      const read = changed((f) => Object.assign(f.items[1]!, { type: 'pixel-ws2818-12v', group: 3, perM: v }));
+      return 'project' in read && (read.project.items[1] as { perM: number }).perM;
+    };
+    expect([1, 5, 30, 2000].map(perM)).toEqual([3, 6, 30, 1998]);
+  });
   it('gives back exactly what was saved, and names format and WLED version', () => {
     const json = writeProject(saved, '16.1.0');
     expect(JSON.parse(json)).toMatchObject({ app: 'wled-simulator', format: FORMAT, wled: '16.1.0' });

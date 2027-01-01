@@ -241,6 +241,7 @@
   "matrix": {
     "cols": "Breite (Pixel)",
     "rows": "Höhe (Pixel)",
+    "leds": "{{pixels}} Pixel mit je {{group}} LEDs sind {{leds}} LEDs. Damit rechnet der Calculator.",
     "wiring": "Verkabelung",
     "wiringHint": "Ändert den Effekt nicht. WLED braucht die Angaben, damit das Bild am Gerät richtig herum steht.",
     "first": "Erste LED",

@@ -241,6 +241,7 @@
   "matrix": {
     "cols": "Width (pixels)",
     "rows": "Height (pixels)",
+    "leds": "{{pixels}} pixels with {{group}} LEDs each are {{leds}} LEDs. The Calculator uses this number.",
     "wiring": "Wiring",
     "wiringHint": "Does not change the effect. WLED needs this so that the picture is the right way round on the device.",
     "first": "First LED",

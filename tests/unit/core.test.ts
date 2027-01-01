@@ -180,7 +180,10 @@ describe('density, LED type and LEDs per pixel', () => {
     const t = ledType('pixel-ws2818-12v');
     const s = of(t, 5 * blockSize(t)!);
     expect([pixelCount(s), ledCount(s), housings(s, 'pixel').bodies.length]).toEqual([5, 15, 5]);
+    const longer = of(t, 15, 1.1); // 5.5 blocks
+    expect([pixelCount(longer), ledCount(longer)]).toEqual([6, 18]);
     expect(LED_TYPES.filter((x) => blockSize(x)).map((x) => x.id)).toEqual(['pixel-ws2818-12v']);
+    expect(t.perM).toEqual([]); // densities of the Calculator would be in LEDs, the field is in blocks
   });
 
   it('counts all LEDs of a matrix, not only its pixels: current and power depend on it', () => {
