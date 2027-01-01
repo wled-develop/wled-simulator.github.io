@@ -16,6 +16,7 @@ WLED-Effekte auf der eigenen LED-Anordnung im Browser ansehen. Die Effekte werde
 | `src/app/`         | Seite                                                                                                                                                                                                  |
 | `src/shared/`      | gemeinsame Bausteine aus der Vorlage, hier nicht ändern                                                                                                                                                |
 | `tests/reference/` | Fingerabdruck jedes Effekts je WLED-Version                                                                                                                                                            |
+| `tools/esp32/`     | Vergleich aller Effekte mit einem echten ESP32, Ergebnis und Ablauf                                                                                                                                    |
 
 ## Befehle
 

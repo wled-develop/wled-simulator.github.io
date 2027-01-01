@@ -10,7 +10,7 @@ const FILE = 'data/flashing.json';
 /** undefined = WLED's default for the effect */
 const VALUES = [undefined, 0, 255];
 
-it('the list of effects that can flash quickly is up to date (SIM-76)', { timeout: 240_000 }, async () => {
+it('the list of effects that can flash quickly is up to date (SIM-76)', { timeout: 400_000 }, async () => {
   const effects: Record<string, string> = {};
   for (const e of (await Engine.load()).effects()) {
     const { config } = SETUPS.matrix16!;

@@ -65,8 +65,8 @@ class IPAddress { uint32_t v=0; public: IPAddress(){} IPAddress(uint32_t a):v(a)
 inline void heap_caps_free(void*p){free(p);} inline void*heap_caps_malloc(size_t n,uint32_t){return malloc(n);} inline void*heap_caps_calloc(size_t a,size_t b,uint32_t){return calloc(a,b);}
 inline void*heap_caps_realloc(void*p,size_t n,uint32_t){return realloc(p,n);} inline size_t heap_caps_get_free_size(uint32_t){return 4u<<20;} inline size_t heap_caps_get_largest_free_block(uint32_t){return 4u<<20;}
 template<class...A> void*heap_caps_malloc_prefer(size_t n,size_t,A...){return malloc(n);} template<class...A> void*heap_caps_calloc_prefer(size_t a,size_t b,size_t,A...){return calloc(a,b);} template<class...A> void*heap_caps_realloc_prefer(void*p,size_t n,size_t,A...){return realloc(p,n);}
-inline bool psramFound(){return true;} inline bool esp_ptr_external_ram(const void*){return false;}
-struct EspClass{ uint32_t getFreeHeap(){return 4u<<20;} void restart(){} uint32_t getPsramSize(){return 4u<<20;} uint32_t getFreePsram(){return 4u<<20;} uint32_t getHeapSize(){return 4u<<20;} }; static EspClass ESP;
+inline bool psramFound(){return false;} inline bool esp_ptr_external_ram(const void*){return false;}
+struct EspClass{ uint32_t getFreeHeap(){return 4u<<20;} void restart(){} uint32_t getPsramSize(){return 0;} uint32_t getFreePsram(){return 0;} uint32_t getHeapSize(){return 4u<<20;} }; static EspClass ESP;
 typedef void* SemaphoreHandle_t; typedef void* TaskHandle_t;
 #define portMAX_DELAY 0xffffffffu
 #define pdTRUE 1

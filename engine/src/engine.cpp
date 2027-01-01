@@ -51,9 +51,6 @@ void *d_realloc_malloc(void *p, size_t n) {
   if (!q) free(p);
   return q;
 }
-void *p_malloc(size_t n) { return d_malloc(n); }
-void *p_calloc(size_t n, size_t s) { return d_calloc(n, s); }
-void *p_realloc_malloc(void *p, size_t n) { return d_realloc_malloc(p, n); }
 }
 void *allocate_buffer(size_t n, uint32_t type) { return (type & BFRALLOC_CLEAR) ? calloc(1, n) : malloc(n); }
 

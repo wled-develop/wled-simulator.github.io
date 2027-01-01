@@ -23,9 +23,8 @@ import { useNumber } from '../useNumber';
 import { Field, NumberInput } from './fields';
 import { MatrixWiring } from './MatrixWiring';
 
-/** MAX_NUM_SEGMENTS (FX.h) of an ESP8266 and of an ESP32 without extra memory */
+/** MAX_NUM_SEGMENTS (FX.h) of an ESP8266 */
 const SMALL_SEGMENTS = 16;
-const PLAIN_SEGMENTS = 32;
 
 const names = (items: Item[]) => items.map((i) => i.name).join(', ');
 
@@ -236,7 +235,7 @@ export function ExportPanel({ simulation }: { simulation: Simulation | null }) {
           <p className="small mb-1">{t('export.presetText')}</p>
           {segments > SMALL_SEGMENTS && (
             <p className="alert alert-warning py-2 small" data-testid="segment-limit">
-              {t('export.segments', { count: segments, small: SMALL_SEGMENTS, medium: PLAIN_SEGMENTS })}
+              {t('export.segments', { count: segments, small: SMALL_SEGMENTS })}
             </p>
           )}
           <textarea

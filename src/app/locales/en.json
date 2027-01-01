@@ -11,7 +11,7 @@
     "error": "The WLED effects could not be loaded. Please reload the page.",
     "ready_one": "{{n}} pixel · WLED {{version}}",
     "ready_other": "{{n}} pixels · WLED {{version}}",
-    "tooManySegments": "The simulator can show at most {{max}} segments (every matrix counts as one, every strip as at least one). Please remove segments, or delete or connect strips.",
+    "tooManySegments": "The simulator can show at most {{max}} segments, as many as a common ESP32 (every matrix counts as one, every strip as at least one). Please remove segments, or delete or connect strips.",
     "limit": {
       "pixels": "WLED can control at most {{max}} pixels. Please shorten the strips or make the matrix smaller. Empty places between matrices of different sizes count too.",
       "panels": "WLED can control at most {{max}} panels, all matrices counted together. Please reduce the number of panels.",
@@ -275,13 +275,13 @@
     "copy": "Copy text",
     "copied": "Copied.",
     "copyFailed": "Copying is not possible. Please select and copy the text yourself.",
-    "noPreset": "A preset is not possible right now: WLED is not loaded, or the drawing has too many pixels.",
+    "noPreset": "A preset is not possible right now: WLED is not loaded, or the drawing has too many pixels or segments.",
     "bigMatrix": "Too many pixels for one output (at most {{max}}): {{names}}. Increase “Outputs for this matrix” above.",
     "tooMany": "{{count}} outputs are too many: an ESP32 has at most {{max}}, smaller controllers have fewer. Connect strips in step 1.",
     "gap": "Your matrices have different sizes. WLED arranges them in one field of {{width}} × {{height}} pixels and also counts the {{gap}} empty places. That is why the first strip only begins at {{start}}: switch on “Custom bus start indices” in WLED and enter the values for “Start”.",
     "output": "Output {{n}}: {{text}}",
     "outputs": "Outputs for this matrix",
     "startLimit": "WLED only accepts start values up to {{max}} on this page and cannot save the values below. Use matrices of the same size, so that there are no empty places, or make the matrices smaller.",
-    "segments": "This preset needs {{count}} segments. An ESP8266 can only handle {{small}}, an ESP32 without extra memory (PSRAM) only {{medium}}. Further segments will be missing there."
+    "segments": "This preset needs {{count}} segments. An ESP8266 can only handle {{small}}. Further segments will be missing there."
   }
 }
