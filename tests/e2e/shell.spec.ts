@@ -34,7 +34,9 @@ test('no horizontal scrolling (G-06)', async ({ page }) => {
 
 test('language choice is remembered (G-11)', async ({ page }) => {
   await page.goto('/?lang=en');
+  await expect(page).toHaveTitle('WLED Effect Simulator');
   await page.getByLabel('Language').selectOption('de');
+  await expect(page).toHaveTitle('WLED Effekt-Simulator');
   await expect(page.getByRole('navigation', { name: 'Werkzeuge' })).toBeVisible();
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
